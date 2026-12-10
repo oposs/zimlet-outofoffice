@@ -23,72 +23,72 @@
     <dependency>
       <groupId>zimbra</groupId>
       <artifactId>zimbrastore</artifactId>
-      <version>10.1.16</version>
+      <version>${zimbra.version}</version>
       <scope>system</scope>
       <systemPath>${project.basedir}/../zimbra-jars/zimbrastore.jar</systemPath>
     </dependency>
     <dependency>
       <groupId>zimbra</groupId>
       <artifactId>zimbracommon</artifactId>
-      <version>10.1.16</version>
+      <version>${zimbra.version}</version>
       <scope>system</scope>
       <systemPath>${project.basedir}/../zimbra-jars/zimbracommon.jar</systemPath>
     </dependency>
     <dependency>
       <groupId>zimbra</groupId>
       <artifactId>zimbrasoap</artifactId>
-      <version>10.1.16</version>
+      <version>${zimbra.version}</version>
       <scope>system</scope>
       <systemPath>${project.basedir}/../zimbra-jars/zimbrasoap.jar</systemPath>
     </dependency>
     <dependency>
       <groupId>zimbra</groupId>
       <artifactId>zimbraclient</artifactId>
-      <version>10.1.16</version>
+      <version>${zimbra.version}</version>
       <scope>system</scope>
       <systemPath>${project.basedir}/../zimbra-jars/zimbraclient.jar</systemPath>
     </dependency>
     <dependency>
       <groupId>zimbra</groupId>
       <artifactId>apache-jsieve-core</artifactId>
-      <version>10.1.16</version>
+      <version>${zimbra.version}</version>
       <scope>system</scope>
-      <systemPath>${project.basedir}/../zimbra-jars/apache-jsieve-core-0.5.jar</systemPath>
+      <systemPath>${project.basedir}/../zimbra-jars/${zimbra.jar.jsieve}</systemPath>
     </dependency>
     <dependency>
       <groupId>zimbra</groupId>
       <artifactId>javax-mail</artifactId>
-      <version>10.1.16</version>
+      <version>${zimbra.version}</version>
       <scope>system</scope>
-      <systemPath>${project.basedir}/../zimbra-jars/mail-1.4.7.jar</systemPath>
+      <systemPath>${project.basedir}/../zimbra-jars/${zimbra.jar.mail}</systemPath>
     </dependency>
     <dependency>
       <groupId>zimbra</groupId>
       <artifactId>json</artifactId>
-      <version>10.1.16</version>
+      <version>${zimbra.version}</version>
       <scope>system</scope>
-      <systemPath>${project.basedir}/../zimbra-jars/json.jar</systemPath>
+      <systemPath>${project.basedir}/../zimbra-jars/${zimbra.jar.json}</systemPath>
     </dependency>
     <dependency>
       <groupId>zimbra</groupId>
       <artifactId>guava</artifactId>
-      <version>10.1.16</version>
+      <version>${zimbra.version}</version>
       <scope>system</scope>
-      <systemPath>${project.basedir}/../zimbra-jars/guava-28.1-jre.jar</systemPath>
+      <systemPath>${project.basedir}/../zimbra-jars/${zimbra.jar.guava}</systemPath>
     </dependency>
     <dependency>
       <groupId>zimbra</groupId>
       <artifactId>log4j-api</artifactId>
-      <version>10.1.16</version>
+      <version>${zimbra.version}</version>
       <scope>system</scope>
-      <systemPath>${project.basedir}/../zimbra-jars/log4j-api-2.17.1.jar</systemPath>
+      <systemPath>${project.basedir}/../zimbra-jars/${zimbra.jar.log4j-api}</systemPath>
     </dependency>
     <dependency>
       <groupId>zimbra</groupId>
       <artifactId>log4j-core</artifactId>
-      <version>10.1.16</version>
+      <version>${zimbra.version}</version>
       <scope>system</scope>
-      <systemPath>${project.basedir}/../zimbra-jars/log4j-core-2.17.1.jar</systemPath>
+      <systemPath>${project.basedir}/../zimbra-jars/${zimbra.jar.log4j-core}</systemPath>
     </dependency>
   </dependencies>
 
