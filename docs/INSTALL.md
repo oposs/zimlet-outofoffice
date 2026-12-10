@@ -31,21 +31,41 @@ restarts nothing.
 ## Activate the admin hook
 
 `zimbraAdminSieveScriptBefore` is single-valued: setting it replaces the whole
-value, so read the current value first and append to it. The hook line is
-exactly `personaooo;` (no `require`). Set it per COS (or per account) only
-after the JAR is loaded (see Verify).
+value. The hook line is exactly `personaooo;` (no `require`). Set it per COS
+(or per account) only after the JAR is loaded (see Verify).
+
+The `hook` function below, run as the `zimbra` user, reads the current value
+and appends `personaooo;` as its own line (nothing is changed if the line is
+already there), or removes only that line (an empty result clears the
+attribute). Other lines of an existing script are kept.
 
 ```sh
-COS=default        # for one account use: zmprov ga <user> ... / zmprov ma <user> ...
-CUR="$(zmprov gc $COS zimbraAdminSieveScriptBefore | sed -n '1s/^zimbraAdminSieveScriptBefore: //p;2,$p')"
-# Inspect $CUR. If it is empty:
-zmprov mc $COS zimbraAdminSieveScriptBefore 'personaooo;'
-# If it already holds a script, keep it and add the line:
-zmprov mc $COS zimbraAdminSieveScriptBefore "$CUR
-personaooo;"
+# usage: hook add|remove gc|ga <cos-or-account>   (gc/mc for a COS, ga/ma for an account)
+hook() {
+    local op=$1 kind=$2 obj=$3 attr=zimbraAdminSieveScriptBefore cur new set
+    [ "$kind" = gc ] && set=mc || set=ma
+    cur="$(zmprov "$kind" "$obj" $attr | awk -v p="$attr: " '/^# name /{next} index($0,p)==1{$0=substr($0,length(p)+1); on=1} on')"
+    case $op in
+    add)
+        if printf '%s\n' "$cur" | grep -qx 'personaooo;'; then echo "already set"; return; fi
+        if [ -z "$cur" ]; then new='personaooo;'; else new="$cur
+personaooo;"; fi ;;
+    remove)
+        new="$(printf '%s\n' "$cur" | grep -vx 'personaooo;')" ;;
+    esac
+    zmprov "$set" "$obj" $attr "$new"
+}
 ```
 
-Check the result with `zmprov gc $COS zimbraAdminSieveScriptBefore`.
+```sh
+hook add gc default                  # COS "default"
+hook add ga user@example.com         # one account
+hook remove gc default
+hook remove ga user@example.com
+```
+
+Check the result with `zmprov gc default zimbraAdminSieveScriptBefore` or
+`zmprov ga user@example.com zimbraAdminSieveScriptBefore`.
 
 ## Plus-address personas
 
@@ -109,9 +129,8 @@ the JAR is back.
 ## Uninstall
 
 1. Remove the admin line from every COS and account where it was set, keeping
-   other lines of the script: read the value as above, then set it again
-   without the `personaooo;` line, or set it empty if that was the only line:
-   `zmprov mc <cos> zimbraAdminSieveScriptBefore ''`.
+   other lines of the script: run `hook remove gc <cos>` or
+   `hook remove ga <account>` (see above).
 2. Make the change effective: `su - zimbra -c 'zmmailboxdctl restart'`.
 3. Send a test message to a persona address and confirm that
    `grep personaooo /opt/zimbra/log/mailbox.log` shows no new activity
