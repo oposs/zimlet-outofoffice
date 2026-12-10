@@ -51,14 +51,19 @@ PersonaOooClassic.safeTz = function (tzId) {
     }
 };
 
-/* All identities except the default one, sorted as Zimbra sorts them. */
+/*
+ * All identities except the default one and those of external accounts (data
+ * sources: their mail is fetched, not delivered, and their From address is not
+ * ours), sorted as Zimbra sorts them. Same test as ZmAccountsPage uses for its
+ * persona list.
+ */
 PersonaOooClassic.personas = function () {
     var coll = appCtxt.getIdentityCollection();
     var all = coll ? coll.getIdentities(true) : [];
     var out = [];
     var i;
     for (i = 0; i < all.length; i++) {
-        if (all[i] && !all[i].isDefault) {
+        if (all[i] && !all[i].isDefault && !all[i].isFromDataSource) {
             out.push(all[i]);
         }
     }
@@ -86,7 +91,6 @@ PersonaOooClassic.definePage = function () {
         this._handler = handler;
         this._rows = [];
         this._stored = {};
-        this._pending = null;
         this._tz = undefined;
     };
     P.prototype = new ZmPreferencesPage();
@@ -137,7 +141,6 @@ PersonaOooClassic.definePage = function () {
         this._tz = PersonaOooClassic.safeTz(tzName);
         this._stored = PersonaOooConfig.parse(this._handler.getUserProperty(PersonaOooConfig.PROP));
         this._rows = [];
-        this._pending = null;
 
         html.push("<div class='prefHeader'>", enc(this._msg('sectionTitle')), '</div>');
         html.push("<table role='presentation' class='ZOptionsSectionTable' width='100%'><tr><td class='ZOptionsSectionMain'>");
@@ -336,28 +339,38 @@ PersonaOooClassic.definePage = function () {
         return this._msg('errorsBlockSave');
     };
 
-    /* Called by the save flow after validation; the property is written after the save. */
-    P.prototype.addCommand = function () {
-        this._pending = this.isDirty() ? PersonaOooConfig.serialize(this._buildConfig()) : null;
-    };
-
-    P.prototype.getPostSaveCallback = function () {
-        return new AjxCallback(this, this._postSave);
-    };
-
-    P.prototype._postSave = function () {
-        var json = this._pending;
-        if (json === null) {
+    /*
+     * Called by the save flow for every page after validation. The property
+     * write joins the Preferences batch, so a fault keeps the Preferences view
+     * open with the edited (still dirty) fields for a retry. Own request
+     * instead of ZmZimletBase.saveUserProperties, which has no error callback.
+     */
+    P.prototype.addCommand = function (batchCmd) {
+        var json;
+        var soapDoc;
+        var prop;
+        if (!batchCmd || !this.isDirty()) {
             return;
         }
-        this._pending = null;
-        this._handler.setUserProperty(PersonaOooConfig.PROP, json, true,
-            new AjxCallback(this, this._saved));
+        json = PersonaOooConfig.serialize(this._buildConfig());
+        soapDoc = AjxSoapDoc.create('ModifyPropertiesRequest', 'urn:zimbraAccount');
+        prop = soapDoc.set('prop', json);
+        prop.setAttribute('zimlet', PersonaOooConfig.ZIMLET);
+        prop.setAttribute('name', PersonaOooConfig.PROP);
+        batchCmd.addNewRequestParams(soapDoc, new AjxCallback(this, this._saved, [json]),
+            new AjxCallback(this, this._saveFailed));
     };
 
-    P.prototype._saved = function () {
-        appCtxt.setStatusMsg(this._msg('saved'));
+    P.prototype._saved = function (json) {
+        this._handler.setUserProperty(PersonaOooConfig.PROP, json, false);
         this._render();
+    };
+
+    /* Returns true (handled: no error dialog) except for expired logins. */
+    P.prototype._saveFailed = function (ex) {
+        var code = ex && ex.code;
+        appCtxt.setStatusMsg(this._msg('saveFailed'), ZmStatusView.LEVEL_CRITICAL);
+        return !(code === ZmCsfeException.SVC_AUTH_EXPIRED || code === ZmCsfeException.SVC_AUTH_REQUIRED);
     };
 
     PersonaOooClassic.Page = P;
