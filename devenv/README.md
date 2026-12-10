@@ -48,8 +48,13 @@ devenv/setup.sh shell
 ```
 
 All state lives in the container's own filesystem, so `stop` and `start`
-keep it. To reset to the snapshot, remove the container, create a fresh one
-and unpack the snapshot into it:
+keep it.
+
+**Untested:** a snapshot was taken (`setup.sh snapshot`, 1.7 GB), but
+`setup.sh restore` and the reset below have never been run. Treat them as a
+sketch and check the result (`setup.sh status`, a web login) the first time.
+The intended reset is to remove the container, create a fresh one and unpack
+the snapshot into it:
 
 ```sh
 podman rm -f zimbra-dev
