@@ -1,0 +1,16 @@
+.PersonaOoo-intro,
+.PersonaOoo-note,
+.PersonaOoo-empty {
+    margin: 4px 6px;
+}
+
+.PersonaOoo-hint {
+    margin: 6px;
+    padding: 6px 8px;
+    border: 1px solid #d9b300;
+    background: #fff6cc;
+}
+
+.PersonaOoo-error {
+    color: #c00000;
+}
