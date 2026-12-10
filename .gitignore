@@ -1,0 +1,4 @@
+server/zimbra-jars/
+**/target/
+dist/
+node_modules/
