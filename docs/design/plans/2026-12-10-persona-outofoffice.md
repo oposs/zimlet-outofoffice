@@ -22,7 +22,8 @@
 - All code, comments, docs and commit messages in English. No mention of AI tools anywhere.
 - CPU: run all builds with `podman run --cpus=4`, `node --test --test-concurrency=4`.
 - Temporary files under `$TMPDIR`.
-- Any `ssh`/`scp` to a server needs the user's explicit confirmation each time.
+- Development and all server tests run in a local podman container with Zimbra 10.1 NE (trial license), never on a production server. Installer: `$HOME/.cache/personaooo-dev/download/zcs-NETWORK-10.1.0_GA_4655.UBUNTU22_64.20240819064312.tgz` (sha256 verified); license: `$HOME/.cache/personaooo-dev/ZCSLicense.xml` (provided by the user). Public package repo: `https://repo.zimbra.com/apt/1010-ne` (jammy).
+- Any `ssh`/`scp` to a real server needs the user's explicit confirmation each time.
 
 ## Review Focus
 
@@ -40,7 +41,7 @@
 server/
   pom.xml                          parent (modules core, extension)
   build.sh                         runs Maven in podman (maven:3-eclipse-temurin-17, --cpus=4)
-  fetch-zimbra-jars.sh             scp's needed jars from a Zimbra host into server/zimbra-jars/ (gitignored)
+  fetch-zimbra-jars.sh             downloads the 10.1.16 .debs from repo.zimbra.com and extracts the needed jars into server/zimbra-jars/ (gitignored)
   core/src/main/java/ch/oetiker/zimbra/personaooo/core/
     PersonaEntry.java              record: identityId, addresses, enabled, text, from, until, rev
     PersonaConfig.java             JSON -> Map<String, PersonaEntry>
@@ -83,16 +84,17 @@ docs/spike-findings.md             results of Task 2
 - Produces: `PersonaOooAction extends org.apache.jsieve.commands.AbstractActionCommand` (or `AbstractCommand`, whichever `com.zimbra.cs.filter.jsieve.Reply` uses), method `executeBasic(MailAdapter, Arguments, Block, SieveContext)`.
 - Produces: `server/build.sh` → `server/extension/target/personaooo.jar` (JAR with core classes shaded in; org.json and javax.mail stay `provided`).
 
-- [ ] **Step 1:** `fetch-zimbra-jars.sh <host>` copies from `/opt/zimbra/lib/jars/` into `server/zimbra-jars/`: `zimbrastore.jar`, `zimbracommon.jar`, `zimbrasoap.jar`, `zimbraclient.jar`, the `apache-jsieve-core*.jar`, `javax.mail*.jar`, `json*.jar`, `guava*.jar`. Also prints `/opt/zimbra/common/lib/jvm/java/bin/java -version`. Running it needs user confirmation (scp).
+- [ ] **Step 1:** `fetch-zimbra-jars.sh [version]` (default `10.1.16`, the production version) reads `https://repo.zimbra.com/apt/1010-ne/dists/jammy/zimbra/binary-amd64/Packages.gz`, downloads the .debs that contain the needed jars at that version, extracts them with `dpkg-deb -x` into a scratch dir, and copies into `server/zimbra-jars/`: `zimbrastore.jar`, `zimbracommon.jar`, `zimbrasoap.jar`, `zimbraclient.jar`, the `apache-jsieve-core*.jar`, `javax.mail*.jar`, `json*.jar`, `guava*.jar`. It also reports the Java major version the Zimbra JVM package (`zimbra-openjdk`) ships.
 - [ ] **Step 2:** Maven: `extension` uses the Zimbra jars as `system`-scoped deps from `${project.basedir}/../zimbra-jars`; `maven.compiler.release` = Java version reported in Step 1 (expected 17); `finalName` `personaooo`; manifest `Zimbra-Extension-Class: ch.oetiker.zimbra.personaooo.PersonaOooExtension`. `core` depends only on `org.json:json` and `com.sun.mail:javax.mail:1.6.2` (both `provided`) and JUnit 5 (test).
 - [ ] **Step 3:** Probe action body: log at INFO via `ZimbraLog.filter` the envelope recipients (via the `MailAdapter`'s envelope accessor, as `EnvelopeTest` in zm-mailbox reads it), envelope sender, account name; then try `mbox.getConfig(null, "personaooo-probe")` / `setConfig` with a counter and log it. Never throw.
 - [ ] **Step 4:** Run `server/build.sh`. Expected: `BUILD SUCCESS`, `server/extension/target/personaooo.jar` exists, `unzip -p ... META-INF/MANIFEST.MF` shows `Zimbra-Extension-Class`.
 - [ ] **Step 5:** Commit `build: server skeleton and probe extension`.
 
-### Task 2: Verification spike on a test Zimbra 10 server
+### Task 2: Dev container and verification spike
 
-Needs a non-production Zimbra 10.1 server named by the user; each ssh needs confirmation. Output is `docs/spike-findings.md` with one section per item, each stating the observed result and the command used. If a result contradicts the plan, stop and report before Task 3.
+First build the dev container: `devenv/` with a `Containerfile` (Ubuntu 22.04, systemd as PID 1 via `podman run --systemd=always`, hostname `zimbra-dev.local`, local DNS via `/etc/hosts` + dnsmasq MX), and `devenv/setup.sh` that runs the installer non-interactively with the license (`install.sh -l ZCSLicense.xml` plus a `zmsetup` config file), then `apt` upgrades Zimbra to 10.1.16 from the public repo. `podman run --cpus=4 --memory=8g`; ports 8443 (web) and 25/7071 published on localhost only. `devenv/README.md` lists start/stop/reset and the admin + test-user passwords (dev only). Test mail is injected with `swaks` inside the container. Blocked until the user has put the license file in place. Output is `docs/spike-findings.md` with one section per item, each stating the observed result and the command used. If a result contradicts the plan, stop and report before Task 3.
 
+- [ ] **Step 0:** Build and start the container, verify `zmcontrol status` all running and web login at https://localhost:8443 works. Commit `devenv/`.
 - [ ] **Step 1:** Install probe JAR to `/opt/zimbra/lib/ext/personaooo/`, `zmmailboxdctl restart`, check `mailbox.log` for the extension init line.
 - [ ] **Step 2:** Set `zimbraAdminSieveScriptBefore` on a test account. Determine the minimal working script (`personaooo;` alone, or with `require "personaooo";` given `zimbraSieveRequireControlEnabled`). Record it; it replaces the placeholder in Global Constraints and INSTALL.md.
 - [ ] **Step 3:** Send mail to the account's address, an alias, and `<local>+test@<domain>`. Record what the probe logs as envelope recipient for each (is the `+test` extension preserved?).
@@ -180,7 +182,7 @@ Rules (from `Notification#outOfOfficeIfNecessary` and the spec), each a reason s
 Action flow: config → match → skip rules → dedup (`mbox.getConfig(octxt, "personaooo")` / `setConfig`, state read and written under the mailbox lock as Task 2 showed) → `ReplyBuilder` → `mbox.getMailSender()` with `setReplyType(MSGTYPE_REPLY)`, `setDsnNotifyOptions(NEVER)`, `sendMimeMessage` → record dedup → log `personaooo sent persona=<id> to=<addr>` at INFO; skips logged at DEBUG with the reason. Whole body in `try/catch (Throwable)` logging at WARN.
 
 - [ ] **Step 1:** Build: `server/build.sh` → `BUILD SUCCESS`, all core tests pass.
-- [ ] **Step 2:** On the test server (confirm ssh): install JAR, restart; set the test account's property with two personas (an alias and a `+` address) via `ModifyPropertiesRequest`. Send from an external address: (a) to persona 1 → one reply from persona 1's address with the configured text; (b) again → no reply, log `already sent`; (c) to persona 2 → reply from persona 2; (d) with `Precedence: bulk` → no reply; (e) to the primary address → no persona reply; (f) set the property to `{invalid` → mail delivered, no reply, WARN or DEBUG log, no delivery error. Record results in `docs/spike-findings.md` under "Integration".
+- [ ] **Step 2:** In the dev container: install JAR, restart; set the test account's property with two personas (an alias and a `+` address) via `ModifyPropertiesRequest`. Send from an external address: (a) to persona 1 → one reply from persona 1's address with the configured text; (b) again → no reply, log `already sent`; (c) to persona 2 → reply from persona 2; (d) with `Precedence: bulk` → no reply; (e) to the primary address → no persona reply; (f) set the property to `{invalid` → mail delivered, no reply, WARN or DEBUG log, no delivery error. Record results in `docs/spike-findings.md` under "Integration".
 - [ ] **Step 3:** Commit `feat(extension): send per-persona replies`.
 
 ### Task 9: Packages and install docs
@@ -216,7 +218,7 @@ Action flow: config → match → skip rules → dedup (`mbox.getConfig(octxt, "
 
 - [ ] **Step 1:** Zimlet XML includes `personaooo-config.js` and `ch_oetiker_personaooo.js`; handler class extends `ZmZimletBase`.
 - [ ] **Step 2:** UI: an entry in Preferences (or the zimlet panel, per Task 2 findings) opens a dialog listing personas from `appCtxt.getIdentityCollection()` except the default; per persona: enabled checkbox, textarea, from date+time, until date+time (in `appCtxt.get(ZmSetting.DEFAULT_TIMEZONE)`). Shows a hint when `ZmSetting.VACATION_MSG_ENABLED` is on. Load/save via `getUserProperty('config')` / `setUserProperty('config', json, true)`; on save calls `removeMissing`, `updateEntry`, `validate` (errors shown inline, save blocked). Strings in `.properties` (English) and `_de.properties`.
-- [ ] **Step 3:** Deploy to the test server (`zmzimletctl deploy`, confirm ssh), configure a persona in the Classic UI, then `zmprov ga <user> zimbraZimletUserProperties` shows the expected JSON; send a test mail → reply as in Task 8.
+- [ ] **Step 3:** Deploy to the dev container (`zmzimletctl deploy`), configure a persona in the Classic UI, then `zmprov ga <user> zimbraZimletUserProperties` shows the expected JSON; send a test mail → reply as in Task 8.
 - [ ] **Step 4:** Commit `feat(ui): classic UI zimlet`.
 
 ### Task 12: Modern UI zimlet
@@ -224,13 +226,13 @@ Action flow: config → match → skip rules → dedup (`mbox.getConfig(octxt, "
 **Files:** Create `zimlet-modern/` via `zimlet create` (in a `node:18` podman container, `--cpus=4`), name `zimbra-zimlet-personaooo`; `src/components/persona-ooo-settings/` component; `shared/personaooo-config.js` imported by relative path.
 
 - [ ] **Step 1:** Register in the slot found in Task 2 Step 8. Load via `jsonRequest` `GetInfoRequest` (`sections: 'idents,props,prefs'`); identities except `DEFAULT`; config from props with zimlet `ch_oetiker_personaooo`, name `config`; time zone from `zimbraPrefTimeZoneId`; hint when `zimbraPrefOutOfOfficeReplyEnabled` is TRUE. Save via `ModifyPropertiesRequest` `{prop: [{zimlet: 'ch_oetiker_personaooo', name: 'config', _content: json}]}` after `removeMissing`/`updateEntry`/`validate`. Same fields and strings (en, de) as Task 11.
-- [ ] **Step 2:** `zimlet build` → zip in `pkg/`. Deploy to the test server (confirm ssh). Edit a persona in the Modern UI, reload the Classic UI → same values shown; edit in Classic → Modern shows it.
+- [ ] **Step 2:** `zimlet build` → zip in `pkg/`. Deploy to the dev container. Edit a persona in the Modern UI, reload the Classic UI → same values shown; edit in Classic → Modern shows it.
 - [ ] **Step 3:** Commit `feat(ui): modern UI zimlet`.
 
 ### Task 13: End-to-end check and README
 
 **Files:** Create `README.md`
 
-- [ ] **Step 1:** Install the `.deb` (or `.rpm`, matching the test server OS) from Task 9 on a clean state of the test server, follow `docs/INSTALL.md` literally, repeat Task 8 Step 2 cases (a)–(e) with configuration made in the UI. Fix INSTALL.md wherever it was wrong.
+- [ ] **Step 1:** Install the `.deb` (Ubuntu container) from Task 9 on a freshly reset dev container, follow `docs/INSTALL.md` literally, repeat Task 8 Step 2 cases (a)–(e) with configuration made in the UI. Fix INSTALL.md wherever it was wrong.
 - [ ] **Step 2:** `README.md`: what it does, components, link to INSTALL.md, the known limitation (built-in out-of-office reply can still answer in parallel).
 - [ ] **Step 3:** Commit `docs: README`.
