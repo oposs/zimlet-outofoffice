@@ -1,4 +1,4 @@
-# Per-persona out-of-office replies for Zimbra (Modern UI)
+# Per-persona out-of-office replies for Zimbra (Classic and Modern UI)
 
 Date: 2026-12-10
 Target: Zimbra Collaboration 10.1.x Network Edition
@@ -38,11 +38,12 @@ this need.
   `com.zimbra.cs.mailbox.Notification#outOfOfficeIfNecessary`.
 - Replies carry `Auto-Submitted: auto-replied`, `Precedence: bulk`,
   `In-Reply-To`/`References` to the original message.
-- Configured in the Modern UI by the user.
+- Configured by the user in both the Classic UI and the Modern UI, with
+  the same settings and the same stored configuration; a change made in one
+  UI is visible in the other.
 
 ## Non-goals
 
-- Classic UI support.
 - Separate texts for internal and external senders (possible later).
 - Admin UI for the feature; the admin enables it with `zmprov`.
 - Changing or replacing Zimbra's built-in out-of-office reply.
@@ -61,7 +62,7 @@ this need.
 - Minimal footprint on the Zimbra server; survive upgrades with at most a
   rebuild of the extension JAR against the new Zimbra version.
 - Install as a `.deb` and an `.rpm` package (server extension), plus the
-  Zimlet package deployed with `zmzimletctl`.
+  Zimlet package(s) deployed with `zmzimletctl`.
 
 ## Approaches considered
 
@@ -92,11 +93,20 @@ Patching Zimbra itself is ruled out by the anti-goals.
    needed `require`). "Before" runs regardless of user filter `stop`s.
    Since the action only sends a reply and never changes delivery, running
    before user filters is safe.
-3. **Modern UI Zimlet** (Preact, built with `zimlet-cli`). Adds a settings
-   section listing the user's personas with, per persona: enabled, text,
-   from/until. It stores the configuration in the user's Zimlet properties
-   (`zimbraZimletUserProperties`, written via `ModifyPropertiesRequest`),
-   so no server code is needed for storage.
+3. **UI Zimlets, one per UI.** Both offer the same settings: a list of the
+   user's personas with, per persona: enabled, text, from/until.
+   - **Modern UI Zimlet** (Preact, built with `zimlet-cli`), as a settings
+     section.
+   - **Classic UI Zimlet** (JavaScript + zimlet XML), as a Preferences
+     section or dialog.
+   Both store the configuration in the same place: the user's Zimlet
+   properties (`zimbraZimletUserProperties`, written via
+   `ModifyPropertiesRequest`) under one shared zimlet name and property
+   key, so no server code is needed for storage. Both must read and write
+   the identical JSON format (see Data) and keep unknown fields.
+   Whether one zip can carry both the Classic and Modern parts, or two
+   packages are needed, is for the builder to find out; if two, the shared
+   property key must be accepted by `ModifyPropertiesRequest` from both.
 
 ### Data
 
@@ -161,14 +171,15 @@ Replies are plain text. (Designer's calls.)
 - Whether the sieve context exposes the envelope recipient with the plus
   extension intact (`LmtpAddress` honours `zimbraMtaRecipientDelimiter`).
 - Exact attribute name and size limits of Zimlet user properties in
-  Zimbra 10, and that the Modern UI Zimlet API can read/write them.
+  Zimbra 10, and that both the Modern UI and Classic UI Zimlet APIs can
+  read/write the same property (same zimlet name and key).
 - That `/opt/zimbra/lib/ext/<own-dir>` is left untouched by Zimbra upgrades.
 - Mailbox metadata write cost/locking during LMTP delivery.
 
 ## Left to the builder
 
 - Package names, Java/Node build tooling, repo layout, CI.
-- Exact UI placement (Persona settings section vs own settings page) and
-  wording; German and English strings.
+- Exact UI placement in each UI (persona settings section vs own settings
+  page) and wording; German and English strings.
 - Exact sieve `require` line, logging format, unit test approach (jsieve
   tests in the style of zm-mailbox `ReplyTest`).
