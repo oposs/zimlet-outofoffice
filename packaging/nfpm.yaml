@@ -1,0 +1,27 @@
+name: zimbra-personaooo
+arch: all
+platform: linux
+version: ${VERSION}
+section: mail
+maintainer: Oetiker+Partner AG
+description: Per-persona out-of-office replies for Zimbra (server extension and zimlets)
+license: GPL-2.0-or-later
+contents:
+  - dst: /opt/zimbra/lib/ext/personaooo
+    type: dir
+    file_info:
+      mode: 0755
+      owner: zimbra
+      group: zimbra
+  - src: stage/personaooo.jar
+    dst: /opt/zimbra/lib/ext/personaooo/personaooo.jar
+    file_info:
+      mode: 0644
+      owner: zimbra
+      group: zimbra
+  # Zimlet zips found in dist/ at build time (may be empty)
+  - src: stage/zimlets
+    dst: /usr/share/zimbra-personaooo
+    type: tree
+scripts:
+  postinstall: packaging/postinstall.sh
