@@ -20,7 +20,7 @@
     <maven.compiler.release>17</maven.compiler.release>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <!-- Zimbra version-dependent jar names in zimbra-jars/; edit here on upgrade -->
-    <zimbra.version>10.1.16</zimbra.version>
+    <zimbra.version>10.1.21</zimbra.version>
     <zimbra.jar.jsieve>apache-jsieve-core-0.5.jar</zimbra.jar.jsieve>
     <zimbra.jar.mail>mail-1.4.7.jar</zimbra.jar.mail>
     <zimbra.jar.json>json.jar</zimbra.jar.json>
