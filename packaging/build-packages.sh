@@ -1,5 +1,5 @@
 #!/bin/bash
-# Build dist/zimbra-personaooo_*.deb and dist/zimbra-personaooo-*.rpm with nfpm in podman.
+# Build dist/personaooo-zimbra_*.deb and dist/personaooo-zimbra-*.rpm with nfpm in podman.
 # Requires the JAR: run `server/build.sh package` first (server/extension/target/personaooo.jar).
 # Zimlet zips (dist/*.zip) are included when present; none is not an error.
 set -euo pipefail

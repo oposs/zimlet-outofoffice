@@ -1,4 +1,4 @@
-name: zimbra-personaooo
+name: personaooo-zimbra
 arch: all
 platform: linux
 version: ${VERSION}
@@ -21,7 +21,7 @@ contents:
       group: zimbra
   # Zimlet zips found in dist/ at build time (may be empty)
   - src: stage/zimlets
-    dst: /usr/share/zimbra-personaooo
+    dst: /usr/share/personaooo-zimbra
     type: tree
 scripts:
   postinstall: packaging/postinstall.sh
