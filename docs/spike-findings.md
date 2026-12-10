@@ -329,6 +329,23 @@ addresses may not unless they are listed in `zimbraAllowFromAddress`. A
 persona whose From is a plus address therefore needs that attribute (an admin
 step), or the reply goes out from the primary address.
 
+**Fix round 1.** The JAR was rebuilt with an `in spam` skip and the null
+return path read as Notification does.
+- Null return path: `zimbraAutoSubmittedNullReturnPath` exists only in the
+  global config, where it is explicitly `FALSE`. A reply to info@ came back
+  with `Return-Path: <user1@zimbra-dev.local>`. With
+  `zmprov mcf zimbraAutoSubmittedNullReturnPath TRUE` set temporarily (and
+  reverted), the reply had `Return-Path: <>` and Postfix logged `from=<>`.
+- Spam: `zimbraSpamApplyUserFilters TRUE` was set on user1 temporarily (and
+  reverted), and a message with `X-Spam-Flag: YES` was sent to info@. The
+  DEBUG log shows `personaooo skip: in spam persona=...` and no reply was sent.
+  The same message without the header got a reply. With the default
+  `FALSE`, Zimbra runs no filters on spam at all, so the action does not run.
+- Reply prefix: with `zimbraPrefLocale de` set temporarily, the reply subject
+  was `AW: t8 ...`, so the reflective `L10nUtil` lookup resolves. The log
+  never shows `no localized reply prefix`.
+- Account loggers (`zmprov aal`) are lost when mailboxd restarts.
+
 **State left behind.** The real JAR is installed. user1 keeps both identities,
 `zimbraAllowFromAddress: user1+sales@zimbra-dev.local`, the valid config
-(both personas at rev 2, after a final check that sent one more Info Desk reply) and the filter debug logger. user2 holds the replies.
+(Info Desk at rev 8, Sales at rev 2). The filter debug logger is off again. user2 holds the replies.

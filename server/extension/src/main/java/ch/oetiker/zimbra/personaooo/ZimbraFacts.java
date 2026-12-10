@@ -108,8 +108,13 @@ final class ZimbraFacts {
         return "Re:";
     }
 
+    /**
+     * {@code zimbraAutoSubmittedNullReturnPath}, read exactly as Notification does for Zimbra's own
+     * reply: from the global config (the attribute exists only there), default true when unset.
+     */
     static boolean nullReturnPath() throws Exception {
-        return Provisioning.getInstance().getConfig().isAutoSubmittedNullReturnPath();
+        return Provisioning.getInstance().getConfig()
+                .getBooleanAttr(Provisioning.A_zimbraAutoSubmittedNullReturnPath, true);
     }
 
     static List<String> headerValues(MimeMessage mm, String name) {

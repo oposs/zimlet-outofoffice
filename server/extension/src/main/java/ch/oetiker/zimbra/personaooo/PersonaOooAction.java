@@ -18,6 +18,7 @@ import com.zimbra.cs.mailbox.Mailbox;
 import com.zimbra.cs.mailbox.Metadata;
 import com.zimbra.cs.mailbox.OperationContext;
 import com.zimbra.cs.mime.Mime;
+import com.zimbra.cs.service.util.SpamHandler;
 import com.zimbra.cs.util.JMSession;
 import java.time.Duration;
 import java.time.Instant;
@@ -83,6 +84,14 @@ public class PersonaOooAction extends AbstractActionCommand {
         Optional<String> reason = SkipRules.check(facts);
         if (reason.isPresent()) {
             skip(reason.get() + " persona=" + persona.identityId());
+            return;
+        }
+
+        // Zimbra's own reply skips messages in Junk. Only the spam header verdict is visible
+        // here: the admin script runs before filing, so a later user filter that files the
+        // message into Junk or Trash cannot be seen.
+        if (SpamHandler.isSpam(adapter.getMimeMessage())) {
+            skip("in spam persona=" + persona.identityId());
             return;
         }
 
