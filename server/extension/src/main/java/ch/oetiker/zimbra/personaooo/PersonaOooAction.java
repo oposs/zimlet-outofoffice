@@ -1,11 +1,31 @@
 package ch.oetiker.zimbra.personaooo;
 
+import ch.oetiker.zimbra.personaooo.core.DedupState;
+import ch.oetiker.zimbra.personaooo.core.Match;
+import ch.oetiker.zimbra.personaooo.core.MessageFacts;
+import ch.oetiker.zimbra.personaooo.core.PersonaConfig;
+import ch.oetiker.zimbra.personaooo.core.PersonaEntry;
+import ch.oetiker.zimbra.personaooo.core.RecipientMatcher;
+import ch.oetiker.zimbra.personaooo.core.ReplyBuilder;
+import ch.oetiker.zimbra.personaooo.core.SkipRules;
 import com.zimbra.common.util.ZimbraLog;
 import com.zimbra.cs.account.Account;
+import com.zimbra.cs.account.Identity;
+import com.zimbra.cs.account.Provisioning;
 import com.zimbra.cs.filter.ZimbraMailAdapter;
+import com.zimbra.cs.mailbox.MailSender;
 import com.zimbra.cs.mailbox.Mailbox;
 import com.zimbra.cs.mailbox.Metadata;
+import com.zimbra.cs.mailbox.OperationContext;
+import com.zimbra.cs.mime.Mime;
+import com.zimbra.cs.util.JMSession;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import javax.mail.internet.InternetAddress;
+import javax.mail.internet.MimeMessage;
 import org.apache.jsieve.Arguments;
 import org.apache.jsieve.Block;
 import org.apache.jsieve.SieveContext;
@@ -13,49 +33,124 @@ import org.apache.jsieve.commands.AbstractActionCommand;
 import org.apache.jsieve.mail.MailAdapter;
 
 /**
- * Probe version of the "personaooo" Sieve action. It only logs what the
- * filter engine hands to an extension command and exercises the mailbox
- * config store; it never throws and never changes message handling.
+ * The "personaooo" Sieve action: sends the out-of-office reply of the persona the message
+ * was addressed to. It never throws and never changes how the message is delivered.
  */
 public class PersonaOooAction extends AbstractActionCommand {
 
-    private static final String PROBE_KEY = "personaooo-probe";
-    private static final String COUNTER = "counter";
+    static final String DEDUP_KEY = "personaooo";
+    private static final String DEDUP_FIELD = "state";
 
     @Override
     protected Object executeBasic(MailAdapter mail, Arguments arguments, Block block,
             SieveContext context) {
         try {
-            probe(mail);
+            if (mail instanceof ZimbraMailAdapter) {
+                run((ZimbraMailAdapter) mail);
+            }
         } catch (Throwable t) {
-            ZimbraLog.filter.warn("personaooo probe failed", t);
+            ZimbraLog.filter.warn("personaooo failed", t);
         }
         return null;
     }
 
-    private void probe(MailAdapter mail) throws Exception {
-        if (!(mail instanceof ZimbraMailAdapter)) {
-            ZimbraLog.filter.info("personaooo probe: unexpected adapter %s", mail.getClass());
-            return;
-        }
-        ZimbraMailAdapter adapter = (ZimbraMailAdapter) mail;
-
-        List<String> to = adapter.getEnvelope("to");
-        List<String> from = adapter.getEnvelope("from");
+    private void run(ZimbraMailAdapter adapter) throws Exception {
         Account account = adapter.getAccount();
-        ZimbraLog.filter.info("personaooo probe: envelope to=%s from=%s account=%s",
-                to, from, account == null ? null : account.getName());
-
         Mailbox mbox = adapter.getMailbox();
-        if (mbox == null) {
-            ZimbraLog.filter.info("personaooo probe: no mailbox");
+        if (account == null || mbox == null) {
+            skip("no account or mailbox");
             return;
         }
-        Metadata md = mbox.getConfig(null, PROBE_KEY);
-        long counter = md == null ? 0 : md.getLong(COUNTER, 0) + 1;
-        Metadata updated = new Metadata();
-        updated.put(COUNTER, counter);
-        mbox.setConfig(null, PROBE_KEY, updated);
-        ZimbraLog.filter.info("personaooo probe: counter=%d", counter);
+
+        Map<String, PersonaEntry> config = PersonaConfig.parse(ZimbraFacts.configJson(account));
+        if (config.isEmpty()) {
+            skip("no usable persona config");
+            return;
+        }
+
+        Map<String, Identity> identities = ZimbraFacts.personaIdentities(account);
+        Instant now = Instant.now();
+        List<String> candidates = ZimbraFacts.recipientCandidates(adapter);
+        Optional<Match> match = RecipientMatcher.match(candidates, config.values(),
+                identities.keySet(), now, ZimbraFacts.recipientDelimiter());
+        if (match.isEmpty()) {
+            skip("no persona matched " + candidates);
+            return;
+        }
+        PersonaEntry persona = match.get().entry();
+
+        MessageFacts facts = ZimbraFacts.messageFacts(adapter, account);
+        Optional<String> reason = SkipRules.check(facts);
+        if (reason.isPresent()) {
+            skip(reason.get() + " persona=" + persona.identityId());
+            return;
+        }
+
+        String sender = facts.envelopeSender();
+        Duration cache = ZimbraFacts.cacheDuration(account);
+        OperationContext octxt = new OperationContext(mbox);
+        if (loadDedup(mbox, octxt).alreadySent(persona.identityId(), persona.rev(), sender, now, cache)) {
+            skip("already sent persona=" + persona.identityId() + " sender=" + sender);
+            return;
+        }
+
+        MimeMessage original = adapter.getMimeMessage();
+        InternetAddress to = ReplyBuilder.replyTarget(
+                original.getHeader("Reply-To", ","), original.getHeader("From", ","), sender);
+        if (to == null) {
+            skip("no reply target");
+            return;
+        }
+        Identity identity = identities.get(persona.identityId());
+        String fromAddress = identity.getAttr(Provisioning.A_zimbraPrefFromAddress);
+        if (fromAddress == null || fromAddress.trim().isEmpty()) {
+            skip("identity has no From address persona=" + persona.identityId());
+            return;
+        }
+        InternetAddress from = new InternetAddress(fromAddress,
+                identity.getAttr(Provisioning.A_zimbraPrefFromDisplay), "UTF-8");
+        String prefix = ZimbraFacts.replySubjectPrefix(account);
+        MimeMessage reply = ReplyBuilder.build(JMSession.getSmtpSession(account), from, to,
+                Mime.getSubject(original), original.getMessageID(),
+                original.getHeader("References", " "), persona.text(), prefix);
+
+        // Mirrors Notification.outOfOfficeIfNecessary: no Sent copy, no DSN.
+        MailSender ms = mbox.getMailSender();
+        ms.setSaveToSent(false);
+        ms.setReplyType(MailSender.MSGTYPE_REPLY);
+        ms.setDsnNotifyOptions(MailSender.DsnNotifyOption.NEVER);
+        ms.setEnvelopeFrom(ZimbraFacts.nullReturnPath() ? "<>" : account.getName());
+        ms.sendMimeMessage(null, mbox, reply);
+
+        recordDedup(mbox, octxt, persona, sender, now, cache);
+        ZimbraLog.filter.info("personaooo sent persona=%s to=%s", persona.identityId(), to.getAddress());
+    }
+
+    private static DedupState loadDedup(Mailbox mbox, OperationContext octxt) throws Exception {
+        mbox.lock.lock(true);
+        try {
+            Metadata md = mbox.getConfig(octxt, DEDUP_KEY);
+            return DedupState.parse(md == null ? null : md.get(DEDUP_FIELD, null));
+        } finally {
+            mbox.lock.release();
+        }
+    }
+
+    /** Re-reads the state under the lock so concurrent deliveries do not drop each other's entries. */
+    private static void recordDedup(Mailbox mbox, OperationContext octxt, PersonaEntry persona,
+            String sender, Instant now, Duration cache) throws Exception {
+        mbox.lock.lock(true);
+        try {
+            Metadata md = mbox.getConfig(octxt, DEDUP_KEY);
+            DedupState state = DedupState.parse(md == null ? null : md.get(DEDUP_FIELD, null));
+            state.record(persona.identityId(), persona.rev(), sender, now, cache);
+            mbox.setConfig(octxt, DEDUP_KEY, new Metadata().put(DEDUP_FIELD, state.toJson()));
+        } finally {
+            mbox.lock.release();
+        }
+    }
+
+    private static void skip(String reason) {
+        ZimbraLog.filter.debug("personaooo skip: %s", reason);
     }
 }

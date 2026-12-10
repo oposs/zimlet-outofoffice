@@ -277,3 +277,58 @@ namespace by passing `zimlet="ch_oetiker_personaooo"` explicitly.
   Zimbra. Steps 1-5 were re-checked after it stopped (15:53 onwards).
 - `amavis` runs although `RUNAV=no` and `RUNSA=no`; mail passes through it
   (port 10026), with no effect on the results.
+
+## Integration (Task 8)
+
+Date: 2026-12-10. The real action JAR replaced the probe in
+`/opt/zimbra/lib/ext/personaooo/`, then `zmmailboxdctl restart`. Admin
+script: `personaooo;`. Filter debug logging for user1:
+`zx 'zmprov aal user1@zimbra-dev.local zimbra.filter debug'` (left on).
+
+**Recipient candidates.** The Sieve envelope recipient is always the primary
+address (Step 3), so the action matches personas against every `Received:`
+`for <addr>` clause from top to bottom, then To, then Cc. With amavis in the
+path, the original recipient is in the *lowest* local `Received:` header;
+the amavis hop, the reinjection and LMTP all show `for <user1@...>` or no `for`.
+
+**Setup.** Two identities on user1, created with `zmprov cid`:
+
+| Identity | id | From |
+|---|---|---|
+| Info Desk | 9c63479c-2fcb-4702-be82-11a800c108e3 | `Info Desk <info@zimbra-dev.local>` (alias) |
+| Sales | efd00631-3833-4bdc-9cb9-dde0a34072ae | `Sales Team <user1+sales@zimbra-dev.local>` |
+
+The config was set with `ModifyPropertiesRequest` as user1 (zimlet
+`ch_oetiker_personaooo`, name `config`): Info Desk with addresses
+`[info@zimbra-dev.local]` and no window; Sales with addresses
+`[user1+sales@zimbra-dev.local]` and a window from 2026-12-01 to 2027-01-31.
+Both are enabled, rev 1.
+
+**Sender.** `user2@zimbra-dev.local`. It is not an address of user1, so no
+skip rule applies, and replies are delivered to user2's mailbox, where they
+can be checked (`curl -sk -u user2@...:DevOnly-User-2
+'https://localhost:8443/service/home/~/inbox?fmt=json'`). swaks as in the
+header of this file.
+
+| Case | Sent to | Result |
+|---|---|---|
+| (a) | info@ | INFO `personaooo sent persona=9c63479c-... to=user2@zimbra-dev.local`; user2 got `From: Info Desk <info@zimbra-dev.local>`, `Subject: Re: t8 a`, `In-Reply-To`/`References` = original Message-Id, `Auto-Submitted: auto-replied`, `Precedence: bulk`, UTF-8 text intact, `Return-Path: <user1@zimbra-dev.local>`, no Sender header |
+| (b) | info@ again | DEBUG `personaooo skip: already sent persona=9c63479c-... sender=user2@zimbra-dev.local`; no reply |
+| (c) | user1+sales@ | INFO `sent persona=efd00631-...`; reply with the Sales text, **but `From: User One <user1@zimbra-dev.local>`** (see below) |
+| (c') | user1+sales@, after `zmprov ma user1 +zimbraAllowFromAddress user1+sales@zimbra-dev.local` and rev bumped to 2 | reply `From: Sales Team <user1+sales@zimbra-dev.local>`; the rev bump also reset dedup |
+| (d) | info@ with `Precedence: bulk` | DEBUG `skip: precedence bulk`; no reply |
+| (e) | user1@ (primary) | DEBUG `skip: no persona matched [user1@zimbra-dev.local]`; no reply |
+| (f) | info@ with the property set to `{invalid` | DEBUG `skip: no usable persona config`; message delivered to Inbox (folder 2); no reply; no WARN, no filter error |
+
+`grep 'personaooo failed' mailbox.log` stays at 0. The mail of every case was
+delivered to user1's Inbox.
+
+**From rewriting.** `MailSender` replaces a From address the account may not
+send as with the account's own address. Aliases may be used as From, but plus
+addresses may not unless they are listed in `zimbraAllowFromAddress`. A
+persona whose From is a plus address therefore needs that attribute (an admin
+step), or the reply goes out from the primary address.
+
+**State left behind.** The real JAR is installed. user1 keeps both identities,
+`zimbraAllowFromAddress: user1+sales@zimbra-dev.local`, the valid config
+(both personas at rev 2, after a final check that sent one more Info Desk reply) and the filter debug logger. user2 holds the replies.
