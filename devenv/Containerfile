@@ -1,0 +1,46 @@
+# Ubuntu 22.04 base for a single-server Zimbra 10.1 development install.
+# systemd runs as PID 1 (podman run --systemd=always); Zimbra itself is
+# installed later by setup.sh into the running container.
+FROM docker.io/library/ubuntu:22.04
+
+ENV container=podman DEBIAN_FRONTEND=noninteractive
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        systemd systemd-sysv dbus rsyslog cron dnsmasq \
+        ca-certificates curl gnupg apt-transport-https lsb-release \
+        perl libperl5.34 libaio1 libgmp10 pax sysstat sqlite3 unzip \
+        netcat-openbsd iproute2 net-tools dnsutils less vim-tiny sudo \
+        swaks openssh-client \
+    && apt-get clean && rm -rf /var/lib/apt/lists/*
+
+# Let package maintainer scripts start services (Zimbra's license daemon
+# ships a systemd unit); the base image forbids that via policy-rc.d.
+RUN rm -f /usr/sbin/policy-rc.d
+
+# zimbra-os-requirements depends on resolvconf, whose postinst fails because
+# podman bind-mounts /etc/resolv.conf. DNS is handled by dnsmasq below, so a
+# dummy package satisfies the dependency.
+RUN mkdir -p /tmp/resolvconf-dummy/DEBIAN \
+    && printf '%s\n' 'Package: resolvconf' 'Version: 99.0-dummy' 'Architecture: all' \
+        'Maintainer: dev <dev@zimbra-dev.local>' \
+        'Description: placeholder, /etc/resolv.conf is managed by podman' \
+        > /tmp/resolvconf-dummy/DEBIAN/control \
+    && dpkg-deb --build /tmp/resolvconf-dummy /tmp/resolvconf-dummy.deb \
+    && dpkg -i /tmp/resolvconf-dummy.deb && apt-mark hold resolvconf \
+    && rm -rf /tmp/resolvconf-dummy /tmp/resolvconf-dummy.deb
+
+# Units that make no sense in a container.
+RUN systemctl mask systemd-resolved.service systemd-timesyncd.service \
+        getty@tty1.service console-getty.service systemd-logind.service \
+        apt-daily.timer apt-daily-upgrade.timer motd-news.timer
+
+# Local DNS: dnsmasq answers for zimbra-dev.local (A from /etc/hosts, MX
+# below) and forwards everything else to the resolvers podman provided.
+COPY dnsmasq-zimbra-dev.conf /etc/dnsmasq.d/zimbra-dev.conf
+COPY zimbra-dev-dns.sh /usr/local/sbin/zimbra-dev-dns.sh
+COPY zimbra-dev-dns.service /etc/systemd/system/zimbra-dev-dns.service
+RUN chmod 755 /usr/local/sbin/zimbra-dev-dns.sh \
+    && systemctl enable zimbra-dev-dns.service dnsmasq.service rsyslog.service cron.service
+
+STOPSIGNAL SIGRTMIN+3
+CMD ["/sbin/init"]

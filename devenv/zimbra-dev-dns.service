@@ -1,0 +1,11 @@
+[Unit]
+Description=Use local dnsmasq as resolver
+Before=dnsmasq.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/zimbra-dev-dns.sh
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target
