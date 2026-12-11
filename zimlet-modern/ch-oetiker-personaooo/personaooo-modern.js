@@ -27,7 +27,7 @@ zimlet(function (context) {
         en: {
             sectionTitle: 'Persona Out of Office',
             intro: 'Mail sent to a persona\'s address is answered with that persona\'s text, from that persona\'s address. Mail to your primary address is handled by the normal Out of Office reply.',
-            vacationHint: 'Your normal Out of Office reply is on. Senders who write to a persona address may get both replies.',
+            vacationHint: 'Your normal Out of Office reply is on. A sender who gets a persona reply gets no normal reply for the same message, nor for the next ones within the reply interval.',
             noPersonas: 'You have no personas. Add one under Accounts first.',
             timeZoneNote: 'Dates and times are in your time zone ({0}). Leave them empty for no limit. A start without a time begins at 00:00, an end without a time lasts until 23:59.',
             addressesLabel: 'Answers mail to:',
@@ -44,7 +44,7 @@ zimlet(function (context) {
         de: {
             sectionTitle: 'Abwesenheit pro Persona',
             intro: 'E-Mails an die Adresse einer Persona werden mit deren Text und von deren Adresse beantwortet. E-Mails an Ihre Hauptadresse beantwortet die normale Abwesenheitsnotiz.',
-            vacationHint: 'Ihre normale Abwesenheitsnotiz ist eingeschaltet. Wer an eine Persona-Adresse schreibt, erhält eventuell beide Antworten.',
+            vacationHint: 'Ihre normale Abwesenheitsnotiz ist eingeschaltet. Wer eine Persona-Antwort erhält, bekommt dafür keine normale Antwort, auch nicht auf weitere Nachrichten innerhalb des Antwortintervalls.',
             noPersonas: 'Sie haben keine Personas. Legen Sie zuerst unter Konten eine an.',
             timeZoneNote: 'Datum und Uhrzeit gelten in Ihrer Zeitzone ({0}). Leer lassen für keine Begrenzung. Ein Beginn ohne Uhrzeit gilt ab 00:00, ein Ende ohne Uhrzeit bis 23:59.',
             addressesLabel: 'Beantwortet E-Mails an:',

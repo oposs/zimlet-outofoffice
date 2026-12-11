@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
 class DedupStateTest {
@@ -89,5 +90,23 @@ class DedupStateTest {
         assertEquals("{}", DedupState.parse("not json").toJson());
         assertEquals("{}", DedupState.parse("").toJson());
         assertEquals("{}", DedupState.parse("{\"a\":{\"rev\":\"x\",\"sent\":{\"s\":\"bad\"}}}").toJson());
+    }
+
+    @Test
+    void sentAtGivesRecordedTime() {
+        DedupState s = DedupState.parse(null);
+        Instant sent = NOW.minus(Duration.ofDays(2));
+        s.record("a", 1, "x@y.org", sent, CACHE);
+        assertEquals(Optional.of(sent), s.sentAt("a", 1, "X@Y.org", NOW, CACHE));
+    }
+
+    @Test
+    void sentAtEmptyWhenExpiredOrOtherRev() {
+        DedupState s = DedupState.parse(null);
+        s.record("a", 1, "x@y.org", NOW.minus(Duration.ofDays(8)), CACHE);
+        assertEquals(Optional.empty(), s.sentAt("a", 1, "x@y.org", NOW, CACHE));
+        s.record("a", 1, "z@y.org", NOW, CACHE);
+        assertEquals(Optional.empty(), s.sentAt("a", 2, "z@y.org", NOW, CACHE));
+        assertEquals(Optional.empty(), s.sentAt("b", 1, "z@y.org", NOW, CACHE));
     }
 }

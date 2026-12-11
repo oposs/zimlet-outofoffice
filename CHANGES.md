@@ -15,7 +15,14 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Changed
 
+- The package now deploys both zimlets on install and undeploys them on removal. A first install enables them in no COS (enable them per COS with `zimbraZimletAvailableZimlets`), an upgrade keeps the COS settings, and if the installed zimlets cannot be listed the package deploys nothing and prints the commands instead. The install output ends with the mailboxd restart command.
+- The package is now called `oposs-personaooo-zimbra`; its zimlet zips are in `/usr/share/oposs-personaooo-zimbra/`. Remove `personaooo-zimbra` before installing it.
+- The server extension moved to `/opt/zimbra/lib/ext/oposs-personaooo/`.
+- The hint in the settings, shown when the normal Out of Office reply is on, now says that a sender with a persona reply gets no normal reply within the reply interval (`zimbraPrefOutOfOfficeCacheDuration`, default 7 days).
+
 ### Fixed
+
+- Mail to a persona got two out-of-office replies when the user also had Zimbra's normal Out of Office reply on: the persona's and the normal one from the primary address. Now only the persona replies, also to repeat mail and after the normal reply was switched on or edited, and the normal reply skips that sender within `zimbraPrefOutOfOfficeCacheDuration`.
 
 ## 0.1.0 - 2026-12-11
 

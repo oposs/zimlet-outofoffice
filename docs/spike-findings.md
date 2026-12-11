@@ -5,6 +5,10 @@ podman, `--cpus=4 --memory=8g`), Zimbra Network Edition, single server,
 hostname `zimbra-dev.local`. Unless noted, commands run on the host;
 `zx` stands for `podman exec zimbra-dev su - zimbra -c`.
 
+Package and directory names below are the current ones. During the spike the
+package was called `personaooo-zimbra` and the extension directory was
+`/opt/zimbra/lib/ext/personaooo/`.
+
 Test accounts: `user1@zimbra-dev.local` (alias `info@zimbra-dev.local`),
 `user2@zimbra-dev.local` (sender). Test mail is sent with swaks inside the
 container through Postfix on port 25:
@@ -107,8 +111,8 @@ written but has not been run.
 
 ```sh
 server/build.sh -q clean package -DskipTests
-podman exec zimbra-dev mkdir -p /opt/zimbra/lib/ext/personaooo
-podman cp server/extension/target/personaooo.jar zimbra-dev:/opt/zimbra/lib/ext/personaooo/personaooo.jar
+podman exec zimbra-dev mkdir -p /opt/zimbra/lib/ext/oposs-personaooo
+podman cp server/extension/target/personaooo.jar zimbra-dev:/opt/zimbra/lib/ext/oposs-personaooo/personaooo.jar
 zx 'zmmailboxdctl restart'
 podman exec zimbra-dev grep personaooo /opt/zimbra/log/mailbox.log
 ```
@@ -116,7 +120,7 @@ podman exec zimbra-dev grep personaooo /opt/zimbra/log/mailbox.log
 Result on 10.1.21:
 
 ```
-extensions - extension ch.oetiker.zimbra.personaooo.PersonaOooExtension found in /opt/zimbra/lib/ext/personaooo/personaooo.jar
+extensions - extension ch.oetiker.zimbra.personaooo.PersonaOooExtension found in /opt/zimbra/lib/ext/oposs-personaooo/personaooo.jar
 filter - personaooo: registered sieve command 'personaooo'
 extensions - Initialized extension personaooo: ...
 ```
@@ -171,12 +175,12 @@ appeared in `mailbox.log` (`grep -E "probe failed|LockFailed|deadlock"`).
 ## Step 5: JAR removed, admin script kept
 
 ```sh
-podman exec zimbra-dev mv /opt/zimbra/lib/ext/personaooo/personaooo.jar /root/personaooo.jar.off
+podman exec zimbra-dev mv /opt/zimbra/lib/ext/oposs-personaooo/personaooo.jar /root/personaooo.jar.off
 zx 'zmmailboxdctl restart'
 ```
 
 At startup: `WARN extensions - no Zimbra-Extension-Class found, ignored:
-/opt/zimbra/lib/ext/personaooo`. Mail is **delivered to Inbox** with:
+/opt/zimbra/lib/ext/oposs-personaooo`. Mail is **delivered to Inbox** with:
 
 ```
 filter - An error occurred while processing filter rules. Filing message to /Inbox.
@@ -222,7 +226,7 @@ This was run as user1 with JSON SOAP to `https://localhost:8443/service/soap`
 - `zmupgrade.pm` and `zmsetup.pl` refer to `lib/ext` only for Zimbra's own
   `backup/zimbrabackup.jar`.
 - `dpkg -S /opt/zimbra/lib/ext` lists only Zimbra packages. A directory such
-  as `lib/ext/personaooo/` belongs to no package, so dpkg leaves it alone on
+  as `lib/ext/oposs-personaooo/` belongs to no package, so dpkg leaves it alone on
   package upgrades (`apt-get dist-upgrade` above kept it).
 - `zmfixperms` resets every file under `lib/ext` to `root:root 0444`, which
   is harmless for a JAR.
@@ -281,7 +285,7 @@ namespace by passing `zimlet="ch_oetiker_personaooo"` explicitly.
 ## Integration (Task 8)
 
 Date: 2026-12-10. The real action JAR replaced the probe in
-`/opt/zimbra/lib/ext/personaooo/`, then `zmmailboxdctl restart`. Admin
+`/opt/zimbra/lib/ext/oposs-personaooo/`, then `zmmailboxdctl restart`. Admin
 script: `personaooo;`. Filter debug logging for user1:
 `zx 'zmprov aal user1@zimbra-dev.local zimbra.filter debug'` (left on).
 
@@ -360,14 +364,14 @@ tasks were installed; the admin line was set on user1 only. `hook remove ga
 user1@zimbra-dev.local`, `zmmailboxdctl restart`, then a message with
 subject `spike ...` to info@: no `personaooo` line in `mailbox.log`, and
 user1's own rule filed it into `/spike`. Both zimlets undeployed. `dpkg -r
-personaooo-zimbra` reported the package as not installed (the JAR had been
-copied by hand in Task 8), so `/opt/zimbra/lib/ext/personaooo` was removed by
+oposs-personaooo-zimbra` reported the package as not installed (the JAR had been
+copied by hand in Task 8), so `/opt/zimbra/lib/ext/oposs-personaooo` was removed by
 hand, then `zmmailboxdctl restart`. user1's identities,
 `zimbraAllowFromAddress` and the stored config were left in place.
 
 **Build and install.** `server/build.sh package`, `zimlet-classic/build.sh`,
 `zimlet-modern/build.sh`, `packaging/build-packages.sh`. `dpkg-deb -c` of
-`personaooo-zimbra_0.0.0+a70f5d9_all.deb`: the JAR and both zimlet zips, no
+`oposs-personaooo-zimbra_0.0.0+a70f5d9_all.deb`: the JAR and both zimlet zips, no
 other file. Install as in INSTALL.md: `dpkg -i`, restart (the three
 `personaooo` lines of Verify appear), deploy loop (both zimlets added to COS
 `default`), `zmprov fc zimlet`, `fc cos`, `fc account`, `hook add ga
@@ -400,9 +404,9 @@ to user1's Inbox. `grep -c 'personaooo failed' mailbox.log`: 0.
 run as written against the installed package: step 1 in a `zimbra` shell
 (the list commands showed user1, then nothing), restart, a test message to
 info@ (no `personaooo` line, filed into `/spike` by user1's rule), both
-zimlets undeployed, `dpkg -r personaooo-zimbra` (`Removing personaooo-zimbra
-(0.0.0+a70f5d9)`), restart. Afterwards `/opt/zimbra/lib/ext/personaooo` and
-`/usr/share/personaooo-zimbra` were gone, no zimlet named `*persona*` was
+zimlets undeployed, `dpkg -r oposs-personaooo-zimbra` (`Removing oposs-personaooo-zimbra
+(0.0.0+a70f5d9)`), restart. Afterwards `/opt/zimbra/lib/ext/oposs-personaooo` and
+`/usr/share/oposs-personaooo-zimbra` were gone, no zimlet named `*persona*` was
 listed, the admin line was empty on user1 and COS `default`, mailboxd was
 running, and a second test message was filed into `/spike`. Reinstall as in
 INSTALL.md (`dpkg -i`, restart, deploy loop, cache flush, `hook add ga
@@ -411,7 +415,7 @@ new sender `user2+t13r@zimbra-dev.local` to info@ got the reply `From: Info
 Desk <info@zimbra-dev.local>` with the demo text (`personaooo sent
 persona=9c63479c-... to=user2+t13r@zimbra-dev.local`).
 
-**State left behind.** Package `personaooo-zimbra` installed, both zimlets
+**State left behind.** Package `oposs-personaooo-zimbra` installed, both zimlets
 deployed, admin line on user1, filter debug logger removed. The persona texts
 were set to demo values through the Modern dialog (Info Desk rev 14, Sales
 rev 6). Screenshots: `task13-*.png` in

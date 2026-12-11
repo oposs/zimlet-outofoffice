@@ -1,4 +1,4 @@
-name: personaooo-zimbra
+name: oposs-personaooo-zimbra
 arch: all
 platform: linux
 version: ${VERSION}
@@ -7,32 +7,32 @@ maintainer: Oetiker+Partner AG
 description: Per-persona out-of-office replies for Zimbra (server extension and zimlets)
 license: GPL-2.0-or-later
 contents:
-  - dst: /opt/zimbra/lib/ext/personaooo
+  - dst: /opt/zimbra/lib/ext/oposs-personaooo
     type: dir
     file_info:
       mode: 0755
       owner: zimbra
       group: zimbra
   - src: stage/personaooo.jar
-    dst: /opt/zimbra/lib/ext/personaooo/personaooo.jar
+    dst: /opt/zimbra/lib/ext/oposs-personaooo/personaooo.jar
     file_info:
       mode: 0644
       owner: zimbra
       group: zimbra
   # The two zimlet zips (build-packages.sh fails if one is missing)
   - src: stage/zimlets
-    dst: /usr/share/personaooo-zimbra
+    dst: /usr/share/oposs-personaooo-zimbra
     type: tree
   - src: docs/INSTALL.md
-    dst: /usr/share/doc/personaooo-zimbra/INSTALL.md
+    dst: /usr/share/doc/oposs-personaooo-zimbra/INSTALL.md
     file_info:
       mode: 0644
   - src: README.md
-    dst: /usr/share/doc/personaooo-zimbra/README.md
+    dst: /usr/share/doc/oposs-personaooo-zimbra/README.md
     file_info:
       mode: 0644
   - src: LICENSE
-    dst: /usr/share/doc/personaooo-zimbra/copyright
+    dst: /usr/share/doc/oposs-personaooo-zimbra/copyright
     file_info:
       mode: 0644
 scripts:

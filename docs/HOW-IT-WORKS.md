@@ -14,30 +14,26 @@ Example: mail to `info@` gets "The office is closed until 6 January" from
 
 ## Components
 
-```
-                    user edits settings
-          +--------------------+   +--------------------+
-          | Classic UI zimlet  |   | Modern UI zimlet   |
-          | ch_oetiker_        |   | ch-oetiker-        |
-          | personaooo         |   | personaooo         |
-          +---------+----------+   +---------+----------+
-                    |  both use shared/personaooo-config.js
-                    v                        v
-          +---------------------------------------------+
-          | account attribute zimbraZimletUserProperties|
-          | ch_oetiker_personaooo:config = { JSON }     |
-          +----------------------+----------------------+
-                                 | read on every delivery
-  incoming mail                  v
-  Postfix -> amavis -> LMTP -> sieve: zimbraAdminSieveScriptBefore
-                                 "personaooo;"
-                                 |
-                                 v
-          +---------------------------------------------+
-          | server extension personaooo.jar             |
-          | /opt/zimbra/lib/ext/personaooo/             |
-          | match -> skip rules -> dedup -> send reply  |
-          +---------------------------------------------+
+```mermaid
+flowchart TB
+    user(["User edits settings"])
+    classic["Classic UI zimlet<br>ch_oetiker_personaooo<br>uses shared/personaooo-config.js"]
+    modern["Modern UI zimlet<br>ch-oetiker-personaooo<br>uses shared/personaooo-config.js"]
+    config[("Account attribute zimbraZimletUserProperties<br>ch_oetiker_personaooo:config = JSON")]
+    mail(["Incoming mail"])
+    mta["Postfix, amavis, LMTP"]
+    sieve["Admin sieve script<br>zimbraAdminSieveScriptBefore: personaooo;"]
+    ext["Server extension personaooo.jar<br>/opt/zimbra/lib/ext/oposs-personaooo/<br>match, skip rules, dedup, send reply"]
+    ooo[("Table out_of_office<br>dedup of Zimbra's own reply")]
+    builtin["Zimbra's own out-of-office reply"]
+
+    user --> classic & modern
+    classic & modern -- save --> config
+    mail --> mta --> sieve --> ext
+    config -- read on every delivery --> ext
+    ext -- "sender answered by a persona" --> ooo
+    ooo -- "checked before each reply:<br>already sent, skip" --> builtin
+    mta -- after delivery --> builtin
 ```
 
 | Part | Where | What it does |
@@ -46,7 +42,7 @@ Example: mail to `info@` gets "The office is closed until 6 January" from
 | Shared config module | `shared/personaooo-config.js` (ES3) | Reads, updates and validates the stored JSON; converts dates between the user's time zone and ISO |
 | Classic UI zimlet | `zimlet-classic/` | Preferences section for the Classic web client |
 | Modern UI zimlet | `zimlet-modern/` | Dialog in the gear menu of the Modern web client |
-| Package | `packaging/` (nfpm) | `personaooo-zimbra` .deb and .rpm: the JAR plus both zimlet zips |
+| Package | `packaging/` (nfpm) | `oposs-personaooo-zimbra` .deb and .rpm: the JAR plus both zimlet zips |
 | Dev container | `devenv/` | Local Zimbra 10.1 in podman for testing |
 
 The `core` module holds all decisions as plain, unit-tested Java
@@ -148,6 +144,13 @@ quietly at the first "no":
    sender is `<>` when the global `zimbraAutoSubmittedNullReturnPath` is
    TRUE, as for Zimbra's own reply; otherwise it is the account's primary
    address. On the tested 10.1.21 installation the value is FALSE.
+7. **Silence the built-in reply.** When the user's built-in out-of-office
+   is on, the sender is written into its cache (`DbOutOfOffice`, the table
+   `out_of_office` of the mailbox), with the same key Zimbra uses: the
+   envelope sender, lower case, and the time of the persona reply. This also
+   happens when step 5 found the sender already answered. Zimbra's own reply
+   runs after the admin script and skips with `already sent`. Within the cache period the sender
+   gets no built-in reply for mail to the primary address either.
 
 Any error is logged as a warning; the message is still delivered normally.
 A sent reply is logged as `personaooo sent persona=<id> to=<addr>`.
@@ -177,7 +180,8 @@ Fields per persona:
 
 Times are in the user's time zone, both ends inclusive. An enabled persona
 with an empty text shows an error and is not saved. When Zimbra's built-in
-out-of-office is also on, a hint says that both may reply.
+out-of-office is also on, a hint says that a sender with a persona reply gets
+no normal reply.
 
 The default identity is never a persona and is not listed.
 
@@ -200,7 +204,7 @@ Tested in a local Zimbra 10.1.21 Network Edition container.
 | Activation | The extension registers the sieve command `personaooo`; the admin enables it with the line `personaooo;` in `zimbraAdminSieveScriptBefore`. | No LDAP schema, no database, no own SOAP API. |
 | Plus address as sender | Zimbra replaces a From address that is not allowed with the primary address. | Plus addresses must be listed in `zimbraAllowFromAddress`; Zimbra's anti-spoofing stays on. |
 | Missing JAR | If the admin line is set but the JAR is missing, mail is still delivered, but all of the user's own filter rules are skipped. | Remove the admin line before removing the JAR; the package refuses removal while the line is set anywhere. On several mailbox servers, load the JAR on all of them before setting the line. |
-| Package name | Zimbra's installer removes every `zimbra-*` package on upgrade. | The package is named `personaooo-zimbra`. |
+| Package name | Zimbra's installer removes every `zimbra-*` package on upgrade. | The package is named `oposs-personaooo-zimbra`. |
 | Two clients | A zimlet package serves either Classic or Modern, never both. | Two zimlets writing the same property. |
 | Classic JavaScript | Zimbra compiles Classic zimlets with a tool that only accepts ES3; one syntax error breaks all zimlets of the account. | Classic code and the shared module are ES3, checked with Zimbra's own yuicompressor. |
 | Concurrent mail | Two messages from the same sender to the same persona at the same moment can both get a reply. | Accepted; Zimbra's own out-of-office has the same gap. |
@@ -209,10 +213,11 @@ Tested in a local Zimbra 10.1.21 Network Edition container.
 
 Details and copy-paste commands are in [INSTALL.md](INSTALL.md).
 
-1. Install the package `personaooo-zimbra` and restart mailboxd
-   (`zmmailboxdctl restart`).
-2. Deploy both zimlets with `zmzimletctl deploy` and flush the zimlet, COS
-   and account caches (`zmprov fc`).
+1. Install the package `oposs-personaooo-zimbra` and restart mailboxd
+   (`zmmailboxdctl restart`). The package deploys both zimlets; on a first
+   install it enables them in no COS.
+2. Enable both zimlets in `zimbraZimletAvailableZimlets` of the COS and
+   flush the zimlet and COS caches (`zmprov fc`).
 3. Add the line `personaooo;` to `zimbraAdminSieveScriptBefore` of the COS,
    domain or account, appending to any existing script.
 4. For personas with a plus address, add that address to
@@ -220,14 +225,14 @@ Details and copy-paste commands are in [INSTALL.md](INSTALL.md).
 5. Check `mailbox.log` for `Initialized extension personaooo`.
 
 Uninstall: remove the admin line first, restart mailboxd, check with a test
-message, then undeploy both zimlets and remove the package. The package
+message, then remove the package, which undeploys both zimlets. The package
 refuses removal while the line is still set on a COS, domain or account, or
 while LDAP cannot be checked (override: `PERSONAOOO_FORCE_REMOVE=1`).
 
 ## Limits and status
 
-- Zimbra's built-in out-of-office can reply in parallel; the settings show a
-  hint.
+- A sender who got a persona reply gets no built-in reply within the cache
+  period, also not for mail to the primary address.
 - A user filter that later files the message into Junk or Trash is not seen;
   the reply is already sent.
 - The reply matches the persona by the configured addresses saved with the

@@ -1,5 +1,5 @@
 #!/bin/bash
-# Build dist/personaooo-zimbra_*.deb and dist/personaooo-zimbra-*.rpm with nfpm in podman.
+# Build dist/oposs-personaooo-zimbra_*.deb and dist/oposs-personaooo-zimbra-*.rpm with nfpm in podman.
 # Requires the JAR (`server/build.sh package`) and both zimlet zips
 # (zimlet-classic/build.sh, zimlet-modern/build.sh); fails if one is missing.
 # Other zips in dist/ are not packaged.
