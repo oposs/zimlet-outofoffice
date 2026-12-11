@@ -15,6 +15,12 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Changed
 
+### Fixed
+
+## 0.1.1 - 2026-12-11
+
+### Changed
+
 - The package now deploys both zimlets on install and undeploys them on removal. A first install enables them in no COS (enable them per COS with `zimbraZimletAvailableZimlets`), an upgrade keeps the COS settings, and if the installed zimlets cannot be listed the package deploys nothing and prints the commands instead. The install output ends with the mailboxd restart command.
 - The package is now called `oposs-personaooo-zimbra`; its zimlet zips are in `/usr/share/oposs-personaooo-zimbra/`. Remove `personaooo-zimbra` before installing it.
 - The server extension moved to `/opt/zimbra/lib/ext/oposs-personaooo/`.
