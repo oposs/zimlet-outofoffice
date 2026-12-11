@@ -218,8 +218,8 @@ message, then undeploy both zimlets and remove the package.
   the reply is already sent.
 - Done and reviewed: server extension, shared config module, Classic
   zimlet, Modern zimlet, packaging, INSTALL.md, README.
-- End-to-end test done on Zimbra 10.1.21: the .deb installed and the
-  uninstall followed as in INSTALL.md, settings made in both web clients,
+- End-to-end test done on Zimbra 10.1.21: the .deb installed, removed and
+  installed again as in INSTALL.md, settings made in both web clients,
   replies checked (see `spike-findings.md`, "End-to-end (Task 13)").
 - Open: final review of the whole branch. Not tested: the .rpm, a
-  multi-server installation.
+  multi-server installation, a package upgrade.

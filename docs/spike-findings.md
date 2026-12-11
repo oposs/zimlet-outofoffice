@@ -396,6 +396,21 @@ during the run.
 user2 received exactly two replies (a, c). All five messages were delivered
 to user1's Inbox. `grep -c 'personaooo failed' mailbox.log`: 0.
 
+**Package removal and reinstall.** The revised Uninstall section was then
+run as written against the installed package: step 1 in a `zimbra` shell
+(the list commands showed user1, then nothing), restart, a test message to
+info@ (no `personaooo` line, filed into `/spike` by user1's rule), both
+zimlets undeployed, `dpkg -r personaooo-zimbra` (`Removing personaooo-zimbra
+(0.0.0+a70f5d9)`), restart. Afterwards `/opt/zimbra/lib/ext/personaooo` and
+`/usr/share/personaooo-zimbra` were gone, no zimlet named `*persona*` was
+listed, the admin line was empty on user1 and COS `default`, mailboxd was
+running, and a second test message was filed into `/spike`. Reinstall as in
+INSTALL.md (`dpkg -i`, restart, deploy loop, cache flush, `hook add ga
+user1@zimbra-dev.local`): the Verify lines appeared, and a message from the
+new sender `user2+t13r@zimbra-dev.local` to info@ got the reply `From: Info
+Desk <info@zimbra-dev.local>` with the demo text (`personaooo sent
+persona=9c63479c-... to=user2+t13r@zimbra-dev.local`).
+
 **State left behind.** Package `personaooo-zimbra` installed, both zimlets
 deployed, admin line on user1, filter debug logger removed. The persona texts
 were set to demo values through the Modern dialog (Info Desk rev 14, Sales

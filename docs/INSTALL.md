@@ -1,9 +1,10 @@
 # Installation
 
-Tested end to end with the .deb on a single-server Zimbra 10.1.21 Network
-Edition (Ubuntu 22.04, see `devenv/`); not yet tested on a production host or
-with the .rpm. Run `dpkg`/`rpm` as root and `zm*` commands as the `zimbra`
-user on the mailbox server.
+Install, Activate, Uninstall and a reinstall were run as written with the
+.deb on a single-server Zimbra 10.1.21 Network Edition (Ubuntu 22.04, see
+`devenv/`). Not yet tested: a production host, a multi-server installation,
+the .rpm, the Upgrade section. Run `dpkg`/`rpm` as root and `zm*` commands
+as the `zimbra` user on the mailbox server.
 
 ## Build the packages
 
@@ -46,13 +47,13 @@ The loop deploys both zimlets: `ch_oetiker_personaooo` (Classic web client)
 and `zimbra-zimlet-personaooo` (Modern web client). `zmzimletctl deploy`
 enables them in the COS `default` only; for another COS run
 `zmzimletctl acl <zimlet name> <cos> grant` for each zimlet (untested).
-Without the cache flush in the last line, users may not get the new zimlets
-(`zmprov fc zimlet` alone is not enough); without names, `fc cos` and
-`fc account` flush every COS and account.
+During development, `zmprov fc zimlet` alone did not make a newly deployed
+zimlet appear for a user; `fc cos` and `fc account` were needed as well.
+Without names, they flush every COS and account.
 
-Users see the zimlets after their next login. The Modern web client caches
-its zimlet list: users who are logged in need a hard reload
-(Ctrl+Shift+R).
+Users see the zimlets after their next login. During development, a user
+already logged in to the Modern web client needed a hard reload
+(Ctrl+Shift+R) to get a new zimlet.
 
 - Classic: *Preferences* > *Persona Out of Office*, below *Out of Office*.
 - Modern: gear menu (*Settings and more*) > *Persona Out of Office*.
@@ -65,8 +66,9 @@ value. The hook line is exactly `personaooo;` (no `require`). Set it per COS
 
 The `hook` function below reads the current value and appends `personaooo;`
 as its own line (nothing is changed if the line is already there), or removes
-only that line (an empty result clears the attribute). Other lines of an existing script are kept. Open a shell as the
-`zimbra` user (`su - zimbra`), paste the function, then run the commands.
+only that line (an empty result clears the attribute). Other lines of an
+existing script are kept. Open a shell as the `zimbra` user (`su - zimbra`),
+paste the function, then run the commands.
 
 ```sh
 # usage: hook add|remove gc|ga <cos-or-account>   (gc/mc for a COS, ga/ma for an account)
@@ -157,9 +159,11 @@ the JAR is back.
 
 ## Uninstall
 
+Step 1 runs in a shell as the `zimbra` user, the others as root.
+
 1. Remove the admin line from every COS and account where it was set, keeping
-   other lines of the script. As the `zimbra` user, with the `hook` function
-   from above, list where it is set:
+   other lines of the script. Open a shell as `zimbra` (`su - zimbra`), paste
+   the `hook` function from above, and list where the line is set:
 
    ```sh
    zmprov sa '(zimbraAdminSieveScriptBefore=*personaooo*)'
@@ -167,24 +171,33 @@ the JAR is back.
    ```
 
    The first command lists accounts with their own value; a value inherited
-   from the COS is found by the loop. Then run `hook remove ga <account>` for
-   each account and `hook remove gc <cos>` for each COS listed, and run both
-   list commands again; they must print nothing.
-2. Make the change effective: `su - zimbra -c 'zmmailboxdctl restart'`.
+   from the COS is found by the loop. Run `hook remove ga <account>` for each
+   account and `hook remove gc <cos>` for each COS listed, run both list
+   commands again (they must print nothing), then `exit`.
+2. As root, make the change effective:
+
+   ```sh
+   su - zimbra -c 'zmmailboxdctl restart'
+   ```
+
 3. Send a test message to a persona address and confirm that
    `grep personaooo /opt/zimbra/log/mailbox.log` shows no new activity
    (no `personaooo sent`) and that the user's own filter rules run again.
    Only then continue.
-4. Remove the zimlets:
+4. As root, remove the zimlets:
 
    ```sh
    su - zimbra -c 'zmzimletctl undeploy ch_oetiker_personaooo'
    su - zimbra -c 'zmzimletctl undeploy zimbra-zimlet-personaooo'
    ```
 
-5. Remove the package and restart: `dpkg -r personaooo-zimbra` (or
-   `rpm -e personaooo-zimbra`), then `su - zimbra -c 'zmmailboxdctl restart'`.
-   Check that `/opt/zimbra/lib/ext/personaooo` is gone.
+5. As root, remove the package, restart and check:
+
+   ```sh
+   dpkg -r personaooo-zimbra          # or: rpm -e personaooo-zimbra
+   su - zimbra -c 'zmmailboxdctl restart'
+   ls /opt/zimbra/lib/ext/personaooo  # must fail: No such file or directory
+   ```
 
 The user settings (zimlet property `ch_oetiker_personaooo:config` in
 `zimbraZimletUserProperties`) and the "already replied" state in the
