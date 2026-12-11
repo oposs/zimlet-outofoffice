@@ -70,10 +70,19 @@ A zimlet that was not deployed before is enabled in no COS: `zmzimletctl
 deploy` enables a new zimlet in COS `default`, and the package takes it out
 again. On an upgrade, or on a further mailbox server, the zimlets are only
 updated and the COS and account settings stay as they are. If Zimbra is not
-running, the package prints the deploy command to run later:
+running, or the deployed zimlets cannot be listed, the package deploys nothing
+and prints the commands to run later:
 
 ```sh
 for z in /usr/share/personaooo-zimbra/*.zip; do su - zimbra -c "zmzimletctl deploy $z"; done
+```
+
+If a zimlet was not deployed before, take it out of COS `default` again:
+
+```sh
+for z in ch_oetiker_personaooo ch-oetiker-personaooo; do
+    su - zimbra -c "zmprov mc default -zimbraZimletAvailableZimlets +$z"
+done
 ```
 
 Enable the zimlets for each COS that gets the admin hook, as `zimbra`:

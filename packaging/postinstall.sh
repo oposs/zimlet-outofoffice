@@ -17,10 +17,31 @@ DIR=/usr/share/personaooo-zimbra
 DOC=/usr/share/doc/personaooo-zimbra/INSTALL.md
 ZIMLETS="ch_oetiker_personaooo ch-oetiker-personaooo"
 
+# The manual steps end in the same state as the automatic path: deployed,
+# enabled in no COS.
 manual_deploy() {
     cat <<MSG
 Deploy the zimlets by hand once Zimbra is running:
   for z in $DIR/*.zip; do su - zimbra -c "zmzimletctl deploy \$z"; done
+If a zimlet was not deployed before, zmzimletctl enabled it in COS default.
+Take it out there until the admin hook is set:
+  for z in $ZIMLETS; do su - zimbra -c "zmprov mc default -zimbraZimletAvailableZimlets +\$z"; done
+MSG
+}
+
+next_steps() {
+    cat <<MSG
+
+Restart mailboxd to load the server extension (interrupts all users briefly):
+  su - zimbra -c 'zmmailboxdctl restart'
+
+Then, per COS (see $DOC):
+  enable the zimlets:  zmprov mc <cos> +zimbraZimletAvailableZimlets +ch_oetiker_personaooo \\
+                                       +zimbraZimletAvailableZimlets +ch-oetiker-personaooo
+  set the admin hook:  section "Activate the admin hook"
+
+On a multi-server installation, install the package and restart mailboxd on
+every mailbox server before setting the admin hook on a COS or domain.
 MSG
 }
 
@@ -32,8 +53,17 @@ if [ ! -x /opt/zimbra/bin/zmzimletctl ] || ! id zimbra >/dev/null 2>&1; then
     exit 0
 fi
 
-# Zimlets already deployed in LDAP, from the "Installed Zimlets in LDAP:" section.
-in_ldap="$(su - zimbra -c 'zmzimletctl listZimlets' 2>/dev/null |
+# Zimlets already deployed in LDAP. Only a complete listing tells an upgrade
+# from a first deploy; without one, a deploy here could take zimlets the admin
+# enabled out of COS default. Then deploy nothing and print the steps.
+if ! listing="$(su - zimbra -c 'zmzimletctl listZimlets' 2>/dev/null)" ||
+    ! printf '%s\n' "$listing" | grep -q '^Installed Zimlets in LDAP:'; then
+    echo "Could not list the deployed zimlets (is Zimbra running?); zimlets not deployed."
+    manual_deploy
+    next_steps
+    exit 0
+fi
+in_ldap="$(printf '%s\n' "$listing" |
     awk '/^Installed Zimlets in LDAP:/ { s = 1; next } /^[^ \t]/ { s = 0 } s { print $1 }')"
 
 failed=
@@ -48,23 +78,11 @@ for name in $ZIMLETS; do
     elif su - zimbra -c "zmprov mc default -zimbraZimletAvailableZimlets +$name" >/dev/null 2>&1; then
         echo "Zimlet $name deployed; enabled in no COS yet."
     else
-        echo "Zimlet $name deployed and enabled in COS default (could not disable it)."
+        echo "Zimlet $name deployed and enabled in COS default; could not disable it, run:"
+        echo "  su - zimbra -c 'zmprov mc default -zimbraZimletAvailableZimlets +$name'"
     fi
 done
 [ -z "$failed" ] || manual_deploy
 su - zimbra -c 'zmprov fc zimlet' >/dev/null 2>&1 || true
-
-cat <<MSG
-
-Restart mailboxd to load the server extension (interrupts all users briefly):
-  su - zimbra -c 'zmmailboxdctl restart'
-
-Then, per COS (see $DOC):
-  enable the zimlets:  zmprov mc <cos> +zimbraZimletAvailableZimlets +ch_oetiker_personaooo \\
-                                       +zimbraZimletAvailableZimlets +ch-oetiker-personaooo
-  set the admin hook:  section "Activate the admin hook"
-
-On a multi-server installation, install the package and restart mailboxd on
-every mailbox server before setting the admin hook on a COS or domain.
-MSG
+next_steps
 exit 0

@@ -212,7 +212,11 @@ the gear menu was its documented fallback.
   zimlet is taken out of COS `default` again, where `zmzimletctl` enables it:
   users there would see settings that do nothing without the admin hook.
   A redeploy leaves the COS settings alone, so an upgrade keeps the admin's
-  choice of who sees the zimlets.
+  choice of who sees the zimlets. Upgrade and first deploy are told apart by
+  `zmzimletctl listZimlets`. If that listing fails, the package deploys
+  nothing: a guess of "first deploy" would take zimlets the admin enabled
+  out of COS `default`. The deploy commands the package prints for this case
+  and for a stopped Zimbra end in the same state as the automatic path.
 - The package restarts no service and sets no admin hook. A mailboxd restart
   interrupts every user, and the hook decides who gets persona replies; both
   are the admin's decisions. The install output names the restart command.
