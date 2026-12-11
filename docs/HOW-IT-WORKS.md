@@ -151,8 +151,9 @@ quietly at the first "no":
 7. **Silence the built-in reply.** When the user's built-in out-of-office
    is on, the sender is written into its cache (`DbOutOfOffice`, the table
    `out_of_office` of the mailbox), with the same key Zimbra uses: the
-   envelope sender, lower case. Zimbra's own reply runs after the admin
-   script and skips with `already sent`. Within the cache period the sender
+   envelope sender, lower case, and the time of the persona reply. This also
+   happens when step 5 found the sender already answered. Zimbra's own reply
+   runs after the admin script and skips with `already sent`. Within the cache period the sender
    gets no built-in reply for mail to the primary address either.
 
 Any error is logged as a warning; the message is still delivered normally.

@@ -21,7 +21,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Fixed
 
-- Mail to a persona got two out-of-office replies when the user also had Zimbra's normal Out of Office reply on: the persona's and the normal one from the primary address. Now only the persona replies, and the normal reply skips that sender within `zimbraPrefOutOfOfficeCacheDuration`.
+- Mail to a persona got two out-of-office replies when the user also had Zimbra's normal Out of Office reply on: the persona's and the normal one from the primary address. Now only the persona replies, also to repeat mail and after the normal reply was switched on or edited, and the normal reply skips that sender within `zimbraPrefOutOfOfficeCacheDuration`.
 
 ## 0.1.0 - 2026-12-11
 

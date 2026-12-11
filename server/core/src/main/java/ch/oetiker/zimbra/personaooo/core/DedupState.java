@@ -6,6 +6,7 @@ import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import org.json.JSONException;
 import org.json.JSONObject;
 
@@ -16,7 +17,7 @@ import org.json.JSONObject;
  * A changed {@code rev} discards the persona's state.
  *
  * <p>Mutable and not thread-safe; intended for one delivery
- * (parse, alreadySent, record, toJson).
+ * (parse, sentAt, record, toJson).
  */
 public final class DedupState {
 
@@ -87,12 +88,20 @@ public final class DedupState {
 
     /** True if the sender got a reply from this persona (same rev) less than {@code cache} ago. */
     public boolean alreadySent(String identityId, long rev, String sender, Instant now, Duration cache) {
+        return sentAt(identityId, rev, sender, now, cache).isPresent();
+    }
+
+    /** When this persona (same rev) last replied to the sender, if less than {@code cache} ago. */
+    public Optional<Instant> sentAt(String identityId, long rev, String sender, Instant now, Duration cache) {
         PersonaState ps = personas.get(identityId);
         if (ps == null || ps.rev != rev) {
-            return false;
+            return Optional.empty();
         }
         Long sentAt = ps.sent.get(normalize(sender));
-        return sentAt != null && !expired(sentAt, now, cache);
+        if (sentAt == null || expired(sentAt, now, cache)) {
+            return Optional.empty();
+        }
+        return Optional.of(Instant.ofEpochMilli(sentAt));
     }
 
     /** Records a reply and prunes expired entries of all personas. */

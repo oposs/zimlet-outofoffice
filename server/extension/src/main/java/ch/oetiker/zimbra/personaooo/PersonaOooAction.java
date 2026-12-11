@@ -113,8 +113,14 @@ public class PersonaOooAction extends AbstractActionCommand {
         String sender = to.getAddress();
         Duration cache = ZimbraFacts.cacheDuration(account);
         OperationContext octxt = new OperationContext(mbox);
-        if (loadDedup(mbox, octxt).alreadySent(persona.identityId(), persona.rev(), sender, now, cache)) {
+        Optional<Instant> sentAt = loadDedup(mbox, octxt)
+                .sentAt(persona.identityId(), persona.rev(), sender, now, cache);
+        if (sentAt.isPresent()) {
             skip("already sent persona=" + persona.identityId() + " sender=" + sender);
+            // The persona owns this message, so Zimbra's own reply must stay silent too. The
+            // row may be missing: the normal reply was off when the persona replied, or a
+            // change to it cleared the table. The persona's time keeps both windows equal.
+            suppressBuiltInReply(account, mbox, sender, sentAt.get());
             return;
         }
 
@@ -146,7 +152,7 @@ public class PersonaOooAction extends AbstractActionCommand {
 
         recordDedup(mbox, octxt, persona, sender, now, cache);
         ZimbraLog.filter.info("personaooo sent persona=%s to=%s", persona.identityId(), to.getAddress());
-        suppressBuiltInReply(account, mbox, sender);
+        suppressBuiltInReply(account, mbox, sender, now);
     }
 
     /**
@@ -155,17 +161,19 @@ public class PersonaOooAction extends AbstractActionCommand {
      * "already sent". Without it, a user with the normal reply on got two replies for one
      * message to a persona: the persona's and Zimbra's from the primary address. Same table,
      * key and cache duration as Zimbra's own reply (10.1.21:
-     * DbOutOfOffice.alreadySent/setSentTime with the envelope sender). The cost: the same
-     * sender gets no normal reply within the cache duration either.
+     * DbOutOfOffice.alreadySent/setSentTime with the envelope sender). Called for every
+     * message a persona owns, replied to now or earlier; {@code sentAt} is the persona's reply
+     * time. The cost: the same sender gets no normal reply within the cache duration either.
      */
-    private static void suppressBuiltInReply(Account account, Mailbox mbox, String sender) {
+    private static void suppressBuiltInReply(Account account, Mailbox mbox, String sender,
+            Instant sentAt) {
         if (!account.isPrefOutOfOfficeReplyEnabled()) {
             return;
         }
         DbPool.DbConnection conn = null;
         try {
             conn = DbPool.getConnection(mbox);
-            DbOutOfOffice.setSentTime(conn, mbox, sender);
+            DbOutOfOffice.setSentTime(conn, mbox, sender, sentAt.toEpochMilli());
             conn.commit();
         } catch (Exception e) {
             ZimbraLog.filter.warn("personaooo could not suppress the built-in reply to=%s", sender, e);

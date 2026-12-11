@@ -153,10 +153,18 @@ In use, the double reply proved unacceptable.
 Zimbra's reply runs after the admin Sieve script. Before it sends, it asks
 `DbOutOfOffice.alreadySent` whether the envelope sender got a reply within
 `zimbraPrefOutOfOfficeCacheDuration`, and skips with
-`outofoffice not sent (already sent)` if so. After a persona reply, and only
-while the user's normal reply is on, the extension writes the same entry
-with `DbOutOfOffice.setSentTime`, on its own database connection. A failure
-there is logged and changes nothing else.
+`outofoffice not sent (already sent)` if so. While the user's normal reply
+is on, the extension writes the same entry with `DbOutOfOffice.setSentTime`,
+on its own database connection, for every message a persona owns: after a
+persona reply, and also when the persona skips the sender as already
+answered. The entry gets the time of the persona reply, so both replies use
+the same window. A failure there is logged and changes nothing else.
+
+Writing on a skip as well closes two gaps. A persona that answered while the
+normal reply was off wrote no entry, so after the user turned the normal
+reply on, the next mail from that sender got Zimbra's reply. And a change to
+the normal reply settings clears the table (`OutOfOfficeCallback`), while
+the persona's own record survives.
 
 The trade-off: a sender who got a persona reply gets no normal reply within
 the cache period, also not for mail to the primary address. The alternative,

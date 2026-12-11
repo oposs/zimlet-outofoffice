@@ -277,9 +277,9 @@ admin line is gone.
 
 ## Built-in out-of-office
 
-When a persona replies and the user has Zimbra's built-in out-of-office on,
-the sender is entered into the built-in reply's cache, and the built-in reply
-skips the message. `mailbox.log` shows `outofoffice not sent (already sent)`.
-Within
+When a persona replies, or skips a sender it already answered, and the user
+has Zimbra's built-in out-of-office on, the sender is entered into the
+built-in reply's cache, and the built-in reply skips the message.
+`mailbox.log` shows `outofoffice not sent (already sent)`. Within
 `zimbraPrefOutOfOfficeCacheDuration` (default 7 days), that sender gets no
 built-in reply for mail to the primary address either.
