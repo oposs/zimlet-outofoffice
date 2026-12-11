@@ -126,15 +126,23 @@ quietly at the first "no":
 4. **Apply the skip rules.** No reply to mailing lists, bulk mail
    (`Precedence: bulk`/`junk`/`list`), automatic mail (`Auto-Submitted`),
    delivery status notifications, senders such as `mailer-daemon`,
-   `owner-…` or `…-request`, the user's own addresses, and spam. The rules
-   are those of Zimbra's own out-of-office
-   (`Notification.outOfOfficeIfNecessary`).
+   `owner-…` or `…-request`, the user's own addresses, and spam. No reply
+   either when none of the account's addresses is among the first 10
+   recipients in the headers (persona reached only by Bcc or a redirect);
+   addresses in `zimbraPrefOutOfOfficeDirectAddress` also count. These are
+   the rules of Zimbra's own out-of-office
+   (`Notification.outOfOfficeIfNecessary` in 10.1.21), plus the list
+   headers, spam verdict and `X-Zimbra-Forwarded` checks. All sender rules
+   look at the envelope sender (Return-Path), the address the reply goes to.
 5. **Already replied?** Per persona the mailbox remembers whom it answered
    and when. The same sender gets the next reply only after the cache period,
    the account's `zimbraPrefOutOfOfficeCacheDuration` (default 7 days). When
    the user changes the text, the memory is reset.
 6. **Send the reply.** From is the persona with its display name. To is
-   `Reply-To` or the sender. The reply carries `Auto-Submitted:
+   the envelope sender, as for Zimbra's own reply and as RFC 3834 asks; the
+   `Reply-To` and `From` of the message are not used, so a forged header
+   cannot direct the reply to someone else. When the persona has a Reply-To
+   set in its identity settings, the reply carries it. The reply carries `Auto-Submitted:
    auto-replied`, `Precedence: bulk` and `In-Reply-To`/`References`. The
    subject prefix is Zimbra's own (`Re:`, `AW:` for German). The envelope
    sender is `<>` when the global `zimbraAutoSubmittedNullReturnPath` is
@@ -148,6 +156,10 @@ A sent reply is logged as `personaooo sent persona=<id> to=<addr>`.
 
 The user sets everything in the web client, Classic or Modern. Both
 write the same configuration, so a change in one shows up in the other.
+Right before saving, both read the stored configuration and the personas
+again and write only the personas changed in this session on top of it, so
+a save never undoes a change made meanwhile in the other client or another
+tab. Settings of a persona deleted meanwhile are dropped.
 
 - **Classic:** its own section under *Preferences*, right after
   *Out of Office*.
@@ -183,11 +195,11 @@ Tested in a local Zimbra 10.1.21 Network Edition container.
 | Topic | Finding | Consequence |
 |---|---|---|
 | Recipient address | Postfix rewrites aliases and plus addresses to the primary address before delivery; the envelope recipient never shows the persona. The original address survives in the lowest local `Received … for` header and in `To`/`Cc`. | Personas are matched on headers, not on the envelope. |
-| Bcc only | A persona that is only in Bcc of a message to several recipients appears in no header. | No reply; acceptable for out-of-office. |
-| Forged headers | A sender can forge a `Received` header. | At most the reply they would get by mailing the persona directly, limited by dedup. |
+| Bcc only | A persona reached only by Bcc or a redirect has no account address in `To`/`Cc`. | No reply ("not direct"), as for Zimbra's own reply. |
+| Forged headers | A sender can forge a `Received` header. | The reply still goes only to the envelope sender and needs an account address in `To`/`Cc`: at most the reply they would get by mailing the persona directly, limited by dedup. |
 | Activation | The extension registers the sieve command `personaooo`; the admin enables it with the line `personaooo;` in `zimbraAdminSieveScriptBefore`. | No LDAP schema, no database, no own SOAP API. |
 | Plus address as sender | Zimbra replaces a From address that is not allowed with the primary address. | Plus addresses must be listed in `zimbraAllowFromAddress`; Zimbra's anti-spoofing stays on. |
-| Missing JAR | If the admin line is set but the JAR is missing, mail is still delivered, but all of the user's own filter rules are skipped. | Remove the admin line before removing the JAR. |
+| Missing JAR | If the admin line is set but the JAR is missing, mail is still delivered, but all of the user's own filter rules are skipped. | Remove the admin line before removing the JAR; the package refuses removal while the line is set anywhere. On several mailbox servers, load the JAR on all of them before setting the line. |
 | Package name | Zimbra's installer removes every `zimbra-*` package on upgrade. | The package is named `personaooo-zimbra`. |
 | Two clients | A zimlet package serves either Classic or Modern, never both. | Two zimlets writing the same property. |
 | Classic JavaScript | Zimbra compiles Classic zimlets with a tool that only accepts ES3; one syntax error breaks all zimlets of the account. | Classic code and the shared module are ES3, checked with Zimbra's own yuicompressor. |
@@ -201,14 +213,16 @@ Details and copy-paste commands are in [INSTALL.md](INSTALL.md).
    (`zmmailboxdctl restart`).
 2. Deploy both zimlets with `zmzimletctl deploy` and flush the zimlet, COS
    and account caches (`zmprov fc`).
-3. Add the line `personaooo;` to `zimbraAdminSieveScriptBefore` of the COS or
-   account, appending to any existing script.
+3. Add the line `personaooo;` to `zimbraAdminSieveScriptBefore` of the COS,
+   domain or account, appending to any existing script.
 4. For personas with a plus address, add that address to
    `zimbraAllowFromAddress`.
 5. Check `mailbox.log` for `Initialized extension personaooo`.
 
 Uninstall: remove the admin line first, restart mailboxd, check with a test
-message, then undeploy both zimlets and remove the package.
+message, then undeploy both zimlets and remove the package. The package
+refuses removal while the line is still set on a COS, domain or account, or
+while LDAP cannot be checked (override: `PERSONAOOO_FORCE_REMOVE=1`).
 
 ## Limits and status
 
@@ -216,10 +230,14 @@ message, then undeploy both zimlets and remove the package.
   hint.
 - A user filter that later files the message into Junk or Trash is not seen;
   the reply is already sent.
+- The reply matches the persona by the configured addresses saved with the
+  settings; after editing a persona's addresses, save the out-of-office
+  settings again.
 - Done and reviewed: server extension, shared config module, Classic
-  zimlet, Modern zimlet, packaging, INSTALL.md, README.
+  zimlet, Modern zimlet, packaging, INSTALL.md, README, final review of the
+  whole branch and its fixes.
 - End-to-end test done on Zimbra 10.1.21: the .deb installed, removed and
   installed again as in INSTALL.md, settings made in both web clients,
-  replies checked (see `spike-findings.md`, "End-to-end (Task 13)").
-- Open: final review of the whole branch. Not tested: the .rpm, a
-  multi-server installation, a package upgrade.
+  replies checked (see `spike-findings.md`, "End-to-end (Task 13)" and
+  "Final review fixes").
+- Not tested: the .rpm, a multi-server installation.

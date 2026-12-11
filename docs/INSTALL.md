@@ -6,6 +6,23 @@ Install, Activate, Uninstall and a reinstall were run as written with the
 the .rpm, the Upgrade section. Run `dpkg`/`rpm` as root and `zm*` commands
 as the `zimbra` user on the mailbox server.
 
+## Multi-server installations
+
+The admin hook is set on a COS, a domain or an account, and a COS or domain
+spans all mailbox servers. On a server without the loaded JAR, every user
+under the hook loses all own filter rules. So:
+
+- Install: install the package, restart mailboxd and check the
+  `Initialized extension personaooo` line (see Verify) on every mailbox
+  server first. Set the hook only after that.
+- Upgrade: upgrade and restart one server at a time; the hook can stay.
+- Uninstall: remove the hook first (Uninstall, steps 1-3, on one server;
+  restart mailboxd on every mailbox server), then remove the zimlets once and
+  the package on every mailbox server.
+
+The package contains this file as
+`/usr/share/doc/personaooo-zimbra/INSTALL.md`.
+
 ## Build the packages
 
 ```sh
@@ -17,16 +34,18 @@ packaging/build-packages.sh      # writes dist/*.deb and dist/*.rpm
 ```
 
 `build-packages.sh` does not build the JAR or the zimlets; run the steps in
-this order. Every zip in `dist/*.zip` is included; with none present the
-package contains only the JAR. Check the result:
+this order. It packages exactly the two zimlet zips named above and fails if
+one is missing. Check the result:
 
 ```sh
 dpkg-deb -c dist/personaooo-zimbra_*_all.deb
 ```
 
 It lists `/opt/zimbra/lib/ext/personaooo/personaooo.jar`,
-`/usr/share/personaooo-zimbra/ch_oetiker_personaooo.zip` and
-`/usr/share/personaooo-zimbra/zimbra-zimlet-personaooo.zip`.
+`/usr/share/personaooo-zimbra/ch_oetiker_personaooo.zip`,
+`/usr/share/personaooo-zimbra/zimbra-zimlet-personaooo.zip`, and
+`INSTALL.md` and `README.md` in `/usr/share/doc/personaooo-zimbra/`.
+`dpkg-deb -I` shows the `prerm` script (see Uninstall).
 
 ## Install
 
@@ -61,21 +80,29 @@ already logged in to the Modern web client needed a hard reload
 ## Activate the admin hook
 
 `zimbraAdminSieveScriptBefore` is single-valued: setting it replaces the whole
-value. The hook line is exactly `personaooo;` (no `require`). Set it per COS
-(or per account) only after the JAR is loaded (see Verify).
+value. The hook line is exactly `personaooo;` (no `require`). Set it per COS,
+domain or account, only after the JAR is loaded on every mailbox server (see
+Verify and Multi-server installations).
 
-The `hook` function below reads the current value and appends `personaooo;`
-as its own line (nothing is changed if the line is already there), or removes
-only that line (an empty result clears the attribute). Other lines of an
-existing script are kept. Open a shell as the `zimbra` user (`su - zimbra`),
-paste the function, then run the commands.
+The `hook` function below reads the entry's own value and appends
+`personaooo;` as its own line (nothing is changed if the line is already
+there), or removes only that line (an empty result clears the attribute).
+Other lines of an existing script are kept. It reads accounts and domains with
+`-e`: plain `zmprov ga` also prints values inherited from the COS, and writing
+those back would copy the COS script into the account. Open a shell as the
+`zimbra` user (`su - zimbra`), paste the function, then run the commands.
 
 ```sh
-# usage: hook add|remove gc|ga <cos-or-account>   (gc/mc for a COS, ga/ma for an account)
+# usage: hook add|remove cos|domain|account <name>
 hook() {
-    local op=$1 kind=$2 obj=$3 attr=zimbraAdminSieveScriptBefore cur new set
-    [ "$kind" = gc ] && set=mc || set=ma
-    cur="$(zmprov "$kind" "$obj" $attr | awk -v p="$attr: " '/^# name /{next} index($0,p)==1{$0=substr($0,length(p)+1); on=1} on')"
+    local op=$1 kind=$2 obj=$3 attr=zimbraAdminSieveScriptBefore get set cur new
+    case $kind in
+    cos)     get=gc;      set=mc ;;
+    domain)  get="gd -e"; set=md ;;
+    account) get="ga -e"; set=ma ;;
+    *) echo "usage: hook add|remove cos|domain|account <name>" >&2; return 1 ;;
+    esac
+    cur="$(zmprov $get "$obj" $attr | awk -v p="$attr: " '/^# name /{next} index($0,p)==1{$0=substr($0,length(p)+1); on=1} on')"
     case $op in
     add)
         if printf '%s\n' "$cur" | grep -qx 'personaooo;'; then echo "already set"; return; fi
@@ -89,14 +116,18 @@ personaooo;"; fi ;;
 ```
 
 ```sh
-hook add gc default                  # COS "default"
-hook add ga user@example.com         # one account
-hook remove gc default
-hook remove ga user@example.com
+hook add cos default                 # COS "default"
+hook add domain example.com          # one domain
+hook add account user@example.com    # one account
+hook remove cos default
+hook remove domain example.com
+hook remove account user@example.com
 ```
 
-Check the result with `zmprov gc default zimbraAdminSieveScriptBefore` or
-`zmprov ga user@example.com zimbraAdminSieveScriptBefore`.
+Check the result with `zmprov gc default zimbraAdminSieveScriptBefore`,
+`zmprov gd -e example.com zimbraAdminSieveScriptBefore` or
+`zmprov ga -e user@example.com zimbraAdminSieveScriptBefore` (own values
+only; without `-e`, `ga` also shows the value of the COS).
 
 ## Plus-address personas
 
@@ -161,19 +192,25 @@ the JAR is back.
 
 Step 1 runs in a shell as the `zimbra` user, the others as root.
 
-1. Remove the admin line from every COS and account where it was set, keeping
-   other lines of the script. Open a shell as `zimbra` (`su - zimbra`), paste
-   the `hook` function from above, and list where the line is set:
+On a multi-server installation, do steps 1 and 3 once and step 2 on every
+mailbox server, then steps 4 and 5 (step 5 on every mailbox server).
+
+1. Remove the admin line from every COS, domain and account where it was set,
+   keeping other lines of the script. Open a shell as `zimbra`
+   (`su - zimbra`), paste the `hook` function from above, and list where the
+   line is set:
 
    ```sh
    zmprov sa '(zimbraAdminSieveScriptBefore=*personaooo*)'
-   for c in $(zmprov gac); do zmprov gc "$c" zimbraAdminSieveScriptBefore | grep -q personaooo && echo "$c"; done
+   for c in $(zmprov gac); do zmprov gc "$c" zimbraAdminSieveScriptBefore | grep -q personaooo && echo "cos $c"; done
+   for d in $(zmprov gad); do zmprov gd -e "$d" zimbraAdminSieveScriptBefore | grep -q personaooo && echo "domain $d"; done
    ```
 
-   The first command lists accounts with their own value; a value inherited
-   from the COS is found by the loop. Run `hook remove ga <account>` for each
-   account and `hook remove gc <cos>` for each COS listed, run both list
-   commands again (they must print nothing), then `exit`.
+   The first command lists accounts with their own value; values on a COS or
+   a domain are found by the loops. Run `hook remove account <account>`,
+   `hook remove cos <cos>` and `hook remove domain <domain>` for each entry
+   listed, run the three list commands again (they must print nothing), then
+   `exit`.
 2. As root, make the change effective:
 
    ```sh
@@ -198,6 +235,14 @@ Step 1 runs in a shell as the `zimbra` user, the others as root.
    su - zimbra -c 'zmmailboxdctl restart'
    ls /opt/zimbra/lib/ext/personaooo  # must fail: No such file or directory
    ```
+
+   The package refuses the removal (an upgrade is not affected) while
+   `personaooo` is still in `zimbraAdminSieveScriptBefore` of any COS, domain
+   or account, and names those entries. It also refuses when LDAP cannot be
+   searched (Zimbra stopped): start Zimbra and retry. The check only reads
+   LDAP. If you are sure the hook is gone everywhere, override with
+   `PERSONAOOO_FORCE_REMOVE=1 dpkg -r personaooo-zimbra` (with sudo:
+   `sudo env PERSONAOOO_FORCE_REMOVE=1 dpkg -r ...`).
 
 The user settings (zimlet property `ch_oetiker_personaooo:config` in
 `zimbraZimletUserProperties`) and the "already replied" state in the

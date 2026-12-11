@@ -34,13 +34,20 @@ this need.
   (Zimbra default 7 days).
 - No reply to: mailing lists, bulk/junk mail, `Auto-Submitted` mail other
   than `no`, delivery status notifications, `mailer-daemon`/`owner-`/
-  `-request` senders, and the user's own addresses. The rules follow
-  `com.zimbra.cs.mailbox.Notification#outOfOfficeIfNecessary`.
+  `-request` senders, and the user's own addresses; no reply either unless
+  the account is a direct recipient (one of its addresses, or a
+  `zimbraPrefOutOfOfficeDirectAddress` value, among the first 10 header
+  recipients). The rules follow
+  `com.zimbra.cs.mailbox.Notification#outOfOfficeIfNecessary` (10.1.21).
+  (Final review, I1.)
 - Replies carry `Auto-Submitted: auto-replied`, `Precedence: bulk`,
-  `In-Reply-To`/`References` to the original message.
+  `In-Reply-To`/`References` to the original message, and the persona
+  identity's Reply-To when it has one enabled.
 - Configured by the user in both the Classic UI and the Modern UI, with
   the same settings and the same stored configuration; a change made in one
-  UI is visible in the other.
+  UI is visible in the other. A save re-reads the stored configuration and
+  applies only the personas changed in that session, so it never reverts a
+  change made meanwhile in the other UI. (Final review, I3.)
 
 ## Non-goals
 
@@ -137,7 +144,9 @@ Patching Zimbra itself is ruled out by the anti-goals.
 3. Apply the skip rules from Goals. On any skip, return silently.
 4. Check dedup state; if replied within the cache period, return.
 5. Send the reply via the mailbox's `MailSender`, From = persona,
-   To = Reply-To or sender, subject prefixed like Zimbra's own reply,
+   To = the envelope sender (Return-Path), as in `Notification` and
+   RFC 3834; the same address the skip rules and the dedup key use
+   (user decision, final review I2). Subject prefixed like Zimbra's own reply,
    headers from Goals. Record the timestamp.
 6. Any exception is caught and logged (`ZimbraLog.filter`); the action never
    throws into the sieve engine, so delivery is unaffected.
@@ -157,6 +166,10 @@ reply is active. (Designer's call; revisit if it causes complaints.)
   This is the first thing to verify. If delivery is affected, the
   operations documentation must require removing the line before every
   Zimbra upgrade and before uninstalling. The package never edits LDAP.
+  Delivery was verified unaffected, but all user filter rules are skipped;
+  so the package refuses removal (not upgrade) while the line is set on any
+  COS, domain or account, checked read-only in LDAP; override
+  `PERSONAOOO_FORCE_REMOVE=1` (user decision, final review I5).
 
 ### Dates and times
 
