@@ -7,14 +7,14 @@ maintainer: Oetiker+Partner AG
 description: Per-persona out-of-office replies for Zimbra (server extension and zimlets)
 license: GPL-2.0-or-later
 contents:
-  - dst: /opt/zimbra/lib/ext/personaooo
+  - dst: /opt/zimbra/lib/ext/oposs-personaooo
     type: dir
     file_info:
       mode: 0755
       owner: zimbra
       group: zimbra
   - src: stage/personaooo.jar
-    dst: /opt/zimbra/lib/ext/personaooo/personaooo.jar
+    dst: /opt/zimbra/lib/ext/oposs-personaooo/personaooo.jar
     file_info:
       mode: 0644
       owner: zimbra

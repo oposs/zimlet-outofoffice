@@ -115,9 +115,9 @@ podman exec zimbra-dev swaks --server 127.0.0.1 \
 ```sh
 server/fetch-zimbra-jars.sh      # once, if server/zimbra-jars/ is empty
 server/build.sh
-podman exec zimbra-dev mkdir -p /opt/zimbra/lib/ext/personaooo
+podman exec zimbra-dev mkdir -p /opt/zimbra/lib/ext/oposs-personaooo
 podman cp server/extension/target/personaooo.jar \
-    zimbra-dev:/opt/zimbra/lib/ext/personaooo/personaooo.jar
+    zimbra-dev:/opt/zimbra/lib/ext/oposs-personaooo/personaooo.jar
 podman exec zimbra-dev su - zimbra -c 'zmmailboxdctl restart'
 ```
 

@@ -195,11 +195,19 @@ the gear menu was its documented fallback.
 
 - The package is called `personaooo-zimbra`: Zimbra's installer removes every
   package named `zimbra-*` on upgrade.
-- The JAR lives in its own directory `/opt/zimbra/lib/ext/personaooo/`. That
-  directory belongs to no Zimbra package and survives Zimbra upgrades and
-  patches; only a full uninstall with data removal deletes it (Step 7).
-- The package installs files only. It changes no LDAP attribute and restarts
-  no service; the admin does both, with the commands in INSTALL.md.
+- The JAR lives in its own directory `/opt/zimbra/lib/ext/oposs-personaooo/`.
+  That directory belongs to no Zimbra package and survives Zimbra upgrades
+  and patches; only a full uninstall with data removal deletes it (Step 7).
+  The `oposs-` prefix keeps it apart from other vendors' extensions.
+- The package deploys both zimlets on install and undeploys them on removal,
+  so the JAR and the zimlets of one version go together. A newly deployed
+  zimlet is taken out of COS `default` again, where `zmzimletctl` enables it:
+  users there would see settings that do nothing without the admin hook.
+  A redeploy leaves the COS settings alone, so an upgrade keeps the admin's
+  choice of who sees the zimlets.
+- The package restarts no service and sets no admin hook. A mailboxd restart
+  interrupts every user, and the hook decides who gets persona replies; both
+  are the admin's decisions. The install output names the restart command.
 - The JAR contains only personaooo's classes. Everything else (javax.mail,
   org.json, apache-jsieve) comes from Zimbra at runtime.
 

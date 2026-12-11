@@ -15,6 +15,8 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Changed
 
+- The package now deploys both zimlets on install and undeploys them on removal. A first install enables them in no COS; enable them per COS with `zimbraZimletAvailableZimlets`. An upgrade keeps the COS settings. The install output ends with the mailboxd restart command.
+- The server extension moved to `/opt/zimbra/lib/ext/oposs-personaooo/`; an upgrade removes the old `/opt/zimbra/lib/ext/personaooo/`.
 - The hint in the settings, shown when the normal Out of Office reply is on, now says that a sender with a persona reply gets no normal reply within the reply interval (`zimbraPrefOutOfOfficeCacheDuration`, default 7 days).
 
 ### Fixed

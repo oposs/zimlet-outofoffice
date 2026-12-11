@@ -35,7 +35,7 @@ Example: mail to `info@` gets "The office is closed until 6 January" from
                                  v
           +---------------------------------------------+
           | server extension personaooo.jar             |
-          | /opt/zimbra/lib/ext/personaooo/             |
+          | /opt/zimbra/lib/ext/oposs-personaooo/       |
           | match -> skip rules -> dedup -> send reply  |
           +---------------------------------------------+
 ```
@@ -217,9 +217,10 @@ Tested in a local Zimbra 10.1.21 Network Edition container.
 Details and copy-paste commands are in [INSTALL.md](INSTALL.md).
 
 1. Install the package `personaooo-zimbra` and restart mailboxd
-   (`zmmailboxdctl restart`).
-2. Deploy both zimlets with `zmzimletctl deploy` and flush the zimlet, COS
-   and account caches (`zmprov fc`).
+   (`zmmailboxdctl restart`). The package deploys both zimlets; on a first
+   install it enables them in no COS.
+2. Enable both zimlets in `zimbraZimletAvailableZimlets` of the COS and
+   flush the zimlet and COS caches (`zmprov fc`).
 3. Add the line `personaooo;` to `zimbraAdminSieveScriptBefore` of the COS,
    domain or account, appending to any existing script.
 4. For personas with a plus address, add that address to
@@ -227,7 +228,7 @@ Details and copy-paste commands are in [INSTALL.md](INSTALL.md).
 5. Check `mailbox.log` for `Initialized extension personaooo`.
 
 Uninstall: remove the admin line first, restart mailboxd, check with a test
-message, then undeploy both zimlets and remove the package. The package
+message, then remove the package, which undeploys both zimlets. The package
 refuses removal while the line is still set on a COS, domain or account, or
 while LDAP cannot be checked (override: `PERSONAOOO_FORCE_REMOVE=1`).
 

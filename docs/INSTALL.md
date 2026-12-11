@@ -17,8 +17,8 @@ under the hook loses all own filter rules. So:
   server first. Set the hook only after that.
 - Upgrade: upgrade and restart one server at a time; the hook can stay.
 - Uninstall: remove the hook first (Uninstall, steps 1-3, on one server;
-  restart mailboxd on every mailbox server), then remove the zimlets once and
-  the package on every mailbox server.
+  restart mailboxd on every mailbox server), then remove the package on every
+  mailbox server. The first removal undeploys the zimlets for all servers.
 
 The package contains this file as
 `/usr/share/doc/personaooo-zimbra/INSTALL.md`.
@@ -41,7 +41,7 @@ one is missing. Check the result:
 dpkg-deb -c dist/personaooo-zimbra_*_all.deb
 ```
 
-It lists `/opt/zimbra/lib/ext/personaooo/personaooo.jar`,
+It lists `/opt/zimbra/lib/ext/oposs-personaooo/personaooo.jar`,
 `/usr/share/personaooo-zimbra/ch_oetiker_personaooo.zip`,
 `/usr/share/personaooo-zimbra/ch-oetiker-personaooo.zip`, and
 `INSTALL.md`, `README.md` and `copyright` in `/usr/share/doc/personaooo-zimbra/`.
@@ -58,21 +58,40 @@ above. As root, with a downloaded or built package:
 ```sh
 dpkg -i personaooo-zimbra_<version>_all.deb      # or: rpm -i personaooo-zimbra-<version>-1.noarch.rpm
 su - zimbra -c 'zmmailboxdctl restart'
-for z in /usr/share/personaooo-zimbra/*.zip; do su - zimbra -c "zmzimletctl deploy $z"; done
-su - zimbra -c 'zmprov fc zimlet && zmprov fc cos && zmprov fc account'
 ```
 
-The package installs `/opt/zimbra/lib/ext/personaooo/personaooo.jar` and the
-zimlet zips in `/usr/share/personaooo-zimbra/`. It changes no LDAP data and
-restarts nothing.
+The package installs `/opt/zimbra/lib/ext/oposs-personaooo/personaooo.jar` and
+the zimlet zips in `/usr/share/personaooo-zimbra/`, and deploys both zimlets:
+`ch_oetiker_personaooo` (Classic web client) and `ch-oetiker-personaooo`
+(Modern web client). It restarts nothing and sets no admin hook; its output
+ends with the restart command and the next steps.
 
-The loop deploys both zimlets: `ch_oetiker_personaooo` (Classic web client)
-and `ch-oetiker-personaooo` (Modern web client). `zmzimletctl deploy`
-enables them in the COS `default` only; for another COS run
-`zmzimletctl acl <zimlet name> <cos> grant` for each zimlet (untested).
-During development, `zmprov fc zimlet` alone did not make a newly deployed
-zimlet appear for a user; `fc cos` and `fc account` were needed as well.
-Without names, they flush every COS and account.
+A zimlet that was not deployed before is enabled in no COS: `zmzimletctl
+deploy` enables a new zimlet in COS `default`, and the package takes it out
+again. On an upgrade, or on a further mailbox server, the zimlets are only
+updated and the COS and account settings stay as they are. If Zimbra is not
+running, the package prints the deploy command to run later:
+
+```sh
+for z in /usr/share/personaooo-zimbra/*.zip; do su - zimbra -c "zmzimletctl deploy $z"; done
+```
+
+Enable the zimlets for each COS that gets the admin hook, as `zimbra`:
+
+```sh
+zmprov mc <cos> +zimbraZimletAvailableZimlets +ch_oetiker_personaooo \
+                +zimbraZimletAvailableZimlets +ch-oetiker-personaooo
+zmprov fc zimlet && zmprov fc cos <cos>
+```
+
+An account can also get its own value of `zimbraZimletAvailableZimlets`, but
+that value replaces the whole list of its COS: copy the COS list and add the
+two zimlets. During development, `zmprov fc zimlet` alone did not make a
+newly deployed zimlet appear for a user; `fc cos` and `fc account` were
+needed as well.
+
+Version 0.1.0 installed the JAR in `/opt/zimbra/lib/ext/personaooo/`. An
+upgrade removes that directory and installs `/opt/zimbra/lib/ext/oposs-personaooo/`.
 
 Users see the zimlets after their next login. During development, a user
 already logged in to the Modern web client needed a hard reload
@@ -148,7 +167,7 @@ zmprov ma user@example.com +zimbraAllowFromAddress user+x@example.com
 After the restart, `/opt/zimbra/log/mailbox.log` contains:
 
 ```
-extensions - extension ch.oetiker.zimbra.personaooo.PersonaOooExtension found in /opt/zimbra/lib/ext/personaooo/personaooo.jar
+extensions - extension ch.oetiker.zimbra.personaooo.PersonaOooExtension found in /opt/zimbra/lib/ext/oposs-personaooo/personaooo.jar
 filter - personaooo: registered sieve command 'personaooo'
 extensions - Initialized extension personaooo: ...
 ```
@@ -165,8 +184,8 @@ personaooo sent persona=<id> to=<addr>
 
 ## Upgrade
 
-Zimbra upgrades and patches keep `/opt/zimbra/lib/ext/personaooo`; it is lost
-only by a full uninstall or a reinstall that removes data. The package is
+Zimbra upgrades and patches keep `/opt/zimbra/lib/ext/oposs-personaooo`; it is
+lost only by a full uninstall or a reinstall that removes data. The package is
 named `personaooo-zimbra` and not `zimbra-*` on purpose: the Zimbra installer
 runs a package removal on `zimbra-*` during an upgrade, which would delete the
 JAR.
@@ -176,7 +195,8 @@ is still delivered, but ALL of the user's own filter rules are skipped (the log
 shows `Command named 'personaooo' not mapped`).
 
 Upgrading the package itself: install the new package and restart mailboxd
-right away, so there is no period where an old or half-replaced JAR is in use:
+right away, so there is no period where an old or half-replaced JAR is in use.
+The package updates the deployed zimlets itself:
 
 ```sh
 dpkg -i personaooo-zimbra_<new>_all.deb && su - zimbra -c 'zmmailboxdctl restart'
@@ -185,7 +205,7 @@ dpkg -i personaooo-zimbra_<new>_all.deb && su - zimbra -c 'zmmailboxdctl restart
 After every Zimbra upgrade or package upgrade, check:
 
 ```sh
-ls -l /opt/zimbra/lib/ext/personaooo/personaooo.jar
+ls -l /opt/zimbra/lib/ext/oposs-personaooo/personaooo.jar
 grep 'Initialized extension personaooo' /opt/zimbra/log/mailbox.log | tail -1
 ```
 
@@ -197,7 +217,7 @@ the JAR is back.
 Step 1 runs in a shell as the `zimbra` user, the others as root.
 
 On a multi-server installation, do steps 1 and 3 once and step 2 on every
-mailbox server, then steps 4 and 5 (step 5 on every mailbox server).
+mailbox server, then step 4 on every mailbox server.
 
 1. Remove the admin line from every COS, domain and account where it was set,
    keeping other lines of the script. Open a shell as `zimbra`
@@ -225,19 +245,12 @@ mailbox server, then steps 4 and 5 (step 5 on every mailbox server).
    `grep personaooo /opt/zimbra/log/mailbox.log` shows no new activity
    (no `personaooo sent`) and that the user's own filter rules run again.
    Only then continue.
-4. As root, remove the zimlets:
-
-   ```sh
-   su - zimbra -c 'zmzimletctl undeploy ch_oetiker_personaooo'
-   su - zimbra -c 'zmzimletctl undeploy ch-oetiker-personaooo'
-   ```
-
-5. As root, remove the package, restart and check:
+4. As root, remove the package, restart and check:
 
    ```sh
    dpkg -r personaooo-zimbra          # or: rpm -e personaooo-zimbra
    su - zimbra -c 'zmmailboxdctl restart'
-   ls /opt/zimbra/lib/ext/personaooo  # must fail: No such file or directory
+   ls /opt/zimbra/lib/ext/oposs-personaooo  # must fail: No such file or directory
    ```
 
    The package refuses the removal (an upgrade is not affected) while
@@ -249,6 +262,11 @@ mailbox server, then steps 4 and 5 (step 5 on every mailbox server).
    `sudo env PERSONAOOO_FORCE_REMOVE=1 dpkg -r ...`). After a refused
    `dpkg -r` the package stays installed and in use; `dpkg -l` shows it as
    `ri` until the removal succeeds.
+
+   Once the check has passed (or is overridden), the removal undeploys both
+   zimlets. If that fails, for example with Zimbra stopped, it prints
+   `zmzimletctl undeploy` commands to run by hand and removes the package
+   anyway.
 
 The user settings (zimlet property `ch_oetiker_personaooo:config` in
 `zimbraZimletUserProperties`) and the "already replied" state in the
