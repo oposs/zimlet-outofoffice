@@ -34,5 +34,9 @@
   "release_assets": [
     "personaooo-zimbra_*_all.deb",
     "personaooo-zimbra-*.noarch.rpm"
-  ]
+  ],
+  "exceptions": {
+    "linux-packages": "a Zimbra server plugin; the .deb and .rpm are attached to the GitHub release only, no Gitea registry (owner's decision, 2026-12-11)",
+    "homebrew": "a Zimbra server plugin; it runs inside Zimbra on Linux, so Homebrew does not apply"
+  }
 }

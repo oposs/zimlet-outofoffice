@@ -44,15 +44,17 @@ dpkg-deb -c dist/personaooo-zimbra_*_all.deb
 It lists `/opt/zimbra/lib/ext/personaooo/personaooo.jar`,
 `/usr/share/personaooo-zimbra/ch_oetiker_personaooo.zip`,
 `/usr/share/personaooo-zimbra/ch-oetiker-personaooo.zip`, and
-`INSTALL.md` and `README.md` in `/usr/share/doc/personaooo-zimbra/`.
+`INSTALL.md`, `README.md` and `copyright` in `/usr/share/doc/personaooo-zimbra/`.
 `dpkg-deb -I` shows the `prerm` script (see Uninstall).
 
 ## Install
 
-As root:
+Download the .deb or .rpm of the latest release from
+<https://github.com/oposs/zimlet-outofoffice/releases/latest>, or build it as
+above. As root:
 
 ```sh
-dpkg -i personaooo-zimbra_<version>_all.deb      # or: rpm -i personaooo-zimbra-<version>.noarch.rpm
+dpkg -i personaooo-zimbra_<version>_all.deb      # or: rpm -i personaooo-zimbra-<version>-1.noarch.rpm
 su - zimbra -c 'zmmailboxdctl restart'
 for z in /usr/share/personaooo-zimbra/*.zip; do su - zimbra -c "zmzimletctl deploy $z"; done
 su - zimbra -c 'zmprov fc zimlet && zmprov fc cos && zmprov fc account'

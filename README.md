@@ -1,5 +1,8 @@
 # personaooo: per-persona out-of-office replies for Zimbra
 
+[![CI](https://github.com/oposs/zimlet-outofoffice/actions/workflows/ci.yml/badge.svg)](https://github.com/oposs/zimlet-outofoffice/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/oposs/zimlet-outofoffice)](https://github.com/oposs/zimlet-outofoffice/releases/latest)
+
 Zimbra's built-in out-of-office reply has one text per account and always
 answers from the primary address. personaooo gives each persona (a Zimbra
 identity with its own address, an alias such as `info@example.com` or a plus
@@ -8,6 +11,28 @@ window, sent from the persona's address and display name. Mail to the primary
 address gets no persona reply.
 
 Developed and tested on Zimbra 10.1.21 Network Edition.
+
+![Persona Out of Office in the Modern web client](docs/screenshot-modern.png)
+
+![Persona Out of Office in the Classic web client](docs/screenshot-classic.png)
+
+## Install
+
+Download `personaooo-zimbra_<version>_all.deb` or
+`personaooo-zimbra-<version>-1.noarch.rpm` from
+<https://github.com/oposs/zimlet-outofoffice/releases/latest> and install it on
+every mailbox server, as root:
+
+```sh
+dpkg -i personaooo-zimbra_<version>_all.deb      # or: rpm -i personaooo-zimbra-<version>-1.noarch.rpm
+su - zimbra -c 'zmmailboxdctl restart'
+for z in /usr/share/personaooo-zimbra/*.zip; do su - zimbra -c "zmzimletctl deploy $z"; done
+su - zimbra -c 'zmprov fc zimlet && zmprov fc cos && zmprov fc account'
+```
+
+Then enable the admin hook (`personaooo;` in `zimbraAdminSieveScriptBefore`)
+as described in [docs/INSTALL.md](docs/INSTALL.md), which also covers
+multi-server installations, upgrades and removal.
 
 ## Components
 
@@ -57,3 +82,8 @@ The build host needs podman and zip.
 Zimbra's built-in out-of-office reply is not suppressed. When a user has it
 enabled, mail to a persona can get both replies. Both zimlets show a hint in
 that case.
+
+## License
+
+GPL-2.0-or-later, Copyright (C) 2026 Oetiker+Partner AG. See
+[LICENSE](LICENSE).
