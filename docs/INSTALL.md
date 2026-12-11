@@ -257,7 +257,11 @@ mailboxes stay; they are not used without the extension.
 Never remove the package first: users' filter rules would be skipped until the
 admin line is gone.
 
-## Known limitation
+## Built-in out-of-office
 
-Zimbra's built-in out-of-office can still answer in parallel when a user has
-it enabled; the extension does not suppress it.
+When a persona replies and the user has Zimbra's built-in out-of-office on,
+the sender is entered into the built-in reply's cache, and the built-in reply
+skips the message. `mailbox.log` shows `outofoffice not sent (already sent)`.
+Within
+`zimbraPrefOutOfOfficeCacheDuration` (default 7 days), that sender gets no
+built-in reply for mail to the primary address either.

@@ -94,11 +94,12 @@ The build host needs podman and zip.
   10.1.21.
 - [devenv/README.md](devenv/README.md): the development container.
 
-## Known limitation
+## Built-in out-of-office
 
-Zimbra's built-in out-of-office reply is not suppressed. When a user has it
-enabled, mail to a persona can get both replies. Both zimlets show a hint in
-that case.
+Zimbra's built-in out-of-office reply keeps answering mail to the primary
+address. When a persona replies, the built-in reply skips that sender, for
+this message and for the cache period (`zimbraPrefOutOfOfficeCacheDuration`,
+default 7 days).
 
 ## License
 

@@ -10,6 +10,8 @@ import ch.oetiker.zimbra.personaooo.core.ReplyBuilder;
 import ch.oetiker.zimbra.personaooo.core.SkipRules;
 import com.zimbra.common.util.ZimbraLog;
 import com.zimbra.cs.account.Account;
+import com.zimbra.cs.db.DbOutOfOffice;
+import com.zimbra.cs.db.DbPool;
 import com.zimbra.cs.account.Identity;
 import com.zimbra.cs.account.Provisioning;
 import com.zimbra.cs.filter.ZimbraMailAdapter;
@@ -144,6 +146,32 @@ public class PersonaOooAction extends AbstractActionCommand {
 
         recordDedup(mbox, octxt, persona, sender, now, cache);
         ZimbraLog.filter.info("personaooo sent persona=%s to=%s", persona.identityId(), to.getAddress());
+        suppressBuiltInReply(account, mbox, sender);
+    }
+
+    /**
+     * Marks the sender as answered in the table Zimbra's own out-of-office reply checks, so
+     * Notification.outOfOfficeIfNecessary, which runs after this admin script, skips with
+     * "already sent". Without it, a user with the normal reply on got two replies for one
+     * message to a persona: the persona's and Zimbra's from the primary address. Same table,
+     * key and cache duration as Zimbra's own reply (10.1.21:
+     * DbOutOfOffice.alreadySent/setSentTime with the envelope sender). The cost: the same
+     * sender gets no normal reply within the cache duration either.
+     */
+    private static void suppressBuiltInReply(Account account, Mailbox mbox, String sender) {
+        if (!account.isPrefOutOfOfficeReplyEnabled()) {
+            return;
+        }
+        DbPool.DbConnection conn = null;
+        try {
+            conn = DbPool.getConnection(mbox);
+            DbOutOfOffice.setSentTime(conn, mbox, sender);
+            conn.commit();
+        } catch (Exception e) {
+            ZimbraLog.filter.warn("personaooo could not suppress the built-in reply to=%s", sender, e);
+        } finally {
+            DbPool.quietClose(conn);
+        }
     }
 
     private static DedupState loadDedup(Mailbox mbox, OperationContext octxt) throws Exception {

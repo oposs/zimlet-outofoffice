@@ -148,6 +148,12 @@ quietly at the first "no":
    sender is `<>` when the global `zimbraAutoSubmittedNullReturnPath` is
    TRUE, as for Zimbra's own reply; otherwise it is the account's primary
    address. On the tested 10.1.21 installation the value is FALSE.
+7. **Silence the built-in reply.** When the user's built-in out-of-office
+   is on, the sender is written into its cache (`DbOutOfOffice`, the table
+   `out_of_office` of the mailbox), with the same key Zimbra uses: the
+   envelope sender, lower case. Zimbra's own reply runs after the admin
+   script and skips with `already sent`. Within the cache period the sender
+   gets no built-in reply for mail to the primary address either.
 
 Any error is logged as a warning; the message is still delivered normally.
 A sent reply is logged as `personaooo sent persona=<id> to=<addr>`.
@@ -177,7 +183,8 @@ Fields per persona:
 
 Times are in the user's time zone, both ends inclusive. An enabled persona
 with an empty text shows an error and is not saved. When Zimbra's built-in
-out-of-office is also on, a hint says that both may reply.
+out-of-office is also on, a hint says that a sender with a persona reply gets
+no normal reply.
 
 The default identity is never a persona and is not listed.
 
@@ -226,8 +233,8 @@ while LDAP cannot be checked (override: `PERSONAOOO_FORCE_REMOVE=1`).
 
 ## Limits and status
 
-- Zimbra's built-in out-of-office can reply in parallel; the settings show a
-  hint.
+- A sender who got a persona reply gets no built-in reply within the cache
+  period, also not for mail to the primary address.
 - A user filter that later files the message into Junk or Trash is not seen;
   the reply is already sent.
 - The reply matches the persona by the configured addresses saved with the

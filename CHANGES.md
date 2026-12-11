@@ -15,7 +15,11 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Changed
 
+- The hint in the settings, shown when the normal Out of Office reply is on, now says that a sender with a persona reply gets no normal reply within the reply interval (`zimbraPrefOutOfOfficeCacheDuration`, default 7 days).
+
 ### Fixed
+
+- Mail to a persona got two out-of-office replies when the user also had Zimbra's normal Out of Office reply on: the persona's and the normal one from the primary address. Now only the persona replies, and the normal reply skips that sender within `zimbraPrefOutOfOfficeCacheDuration`.
 
 ## 0.1.0 - 2026-12-11
 
