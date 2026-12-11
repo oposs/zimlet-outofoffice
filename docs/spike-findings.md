@@ -100,7 +100,7 @@ expected and was bypassed.
 **Snapshot.** `podman commit` produced a 90.6 GB image, because LDAP's
 `/opt/zimbra/data/ldap/mdb/db/data.mdb` is an 80 GB sparse file. The image
 was removed. `setup.sh snapshot` now writes a `tar --sparse` of the root to
-`$STATE/snapshot.tar.zst`, which is 1.7 GB (`du -h`). `setup.sh restore` is
+`$ZIMBRA_DEV_SNAPSHOT` (default `$ZIMBRA_DEV_STATE/snapshot.tar.zst`), which is 1.7 GB (`du -h`). `setup.sh restore` is
 written but has not been run.
 
 ## Step 1: probe extension loads

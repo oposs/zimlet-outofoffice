@@ -18,8 +18,12 @@ Nothing here talks to a real mail server.
 The license key is activated online during install. Each fresh install
 activates it again; licenses do not support many activations, so take a
 snapshot after the first install and reset from it instead of reinstalling.
-The snapshot and the container's `/root/zmsetup.conf` and
-`/opt/zimbra/config.*` contain the key; keep them private.
+The container's `/root/zmsetup.conf` and `/opt/zimbra/config.*` contain
+the key, and so does the snapshot. The snapshot is shared on purpose: it is
+written to `$ZIMBRA_DEV_SNAPSHOT` (default
+`$ZIMBRA_DEV_STATE/snapshot.tar.zst`), readable for every user of the
+host, so others can reset their own dev container from it without
+activating the key again.
 
 ## Install
 
@@ -27,7 +31,7 @@ The snapshot and the container's `/root/zmsetup.conf` and
 devenv/setup.sh build      # base image: Ubuntu 22.04, systemd, dnsmasq, swaks
 devenv/setup.sh create     # start container zimbra-dev
 devenv/setup.sh install    # about 25 min; log in the container at /root/install.out
-devenv/setup.sh snapshot   # $ZIMBRA_DEV_STATE/snapshot.tar.zst, about 1.7 GB
+devenv/setup.sh snapshot   # $ZIMBRA_DEV_SNAPSHOT, about 1.7 GB
 ```
 
 `install` runs `install.sh /root/zmsetup.conf` without a terminal; the

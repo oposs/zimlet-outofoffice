@@ -5,16 +5,19 @@
 #   setup.sh create     create and start the container (no Zimbra yet)
 #   setup.sh install    run the Zimbra installer non-interactively, then upgrade
 #   setup.sh upgrade    apt dist-upgrade to the newest 10.1.x patch, restart Zimbra
-#   setup.sh snapshot   stop Zimbra, save the container root as $STATE/snapshot.tar.zst
+#   setup.sh snapshot   stop Zimbra, save the container root as $SNAPSHOT
 #   setup.sh restore    unpack that snapshot into a freshly created container
 #   setup.sh start|stop|status|shell
 #
 # Environment: ZIMBRA_DEV_STATE (default $HOME/.cache/personaooo-dev)
 # must contain download/zcs-NETWORK-10.1.0_*.UBUNTU22_64.*.tgz and license-key.
+# ZIMBRA_DEV_SNAPSHOT (default $ZIMBRA_DEV_STATE/snapshot.tar.zst): the
+# snapshot file, written readable for all users of the host (mode 0644).
 set -euo pipefail
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
 STATE="${ZIMBRA_DEV_STATE:-$HOME/.cache/personaooo-dev}"
+SNAPSHOT="${ZIMBRA_DEV_SNAPSHOT:-$STATE/snapshot.tar.zst}"
 NAME=zimbra-dev
 IMAGE=localhost/zimbra-dev-base:22.04
 
@@ -79,15 +82,16 @@ SNAP_EXCLUDES=(--exclude=./proc --exclude=./sys --exclude=./dev --exclude=./run
 cmd_snapshot() {
     c su - zimbra -c 'zmcontrol stop'
     c tar --sparse --one-file-system -C / -cpf - "${SNAP_EXCLUDES[@]}" . \
-        | (umask 077; zstd -q -T4 -o "$STATE/snapshot.tar.zst.new")
-    mv "$STATE/snapshot.tar.zst.new" "$STATE/snapshot.tar.zst"
+        | (umask 022; mkdir -p "$(dirname "$SNAPSHOT")"; zstd -q -T4 -o "$SNAPSHOT.new")
+    chmod 0644 "$SNAPSHOT.new"
+    mv "$SNAPSHOT.new" "$SNAPSHOT"
     c su - zimbra -c 'zmcontrol start'
-    du -h "$STATE/snapshot.tar.zst"
+    du -h "$SNAPSHOT"
 }
 
 # Expects a container just made by "create" (base image, Zimbra not installed).
 cmd_restore() {
-    zstd -dc "$STATE/snapshot.tar.zst" | podman exec -i "$NAME" tar --sparse -xpf - -C /
+    zstd -dc "$SNAPSHOT" | podman exec -i "$NAME" tar --sparse -xpf - -C /
     podman restart -t 120 "$NAME"
 }
 
