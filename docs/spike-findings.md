@@ -416,3 +416,58 @@ deployed, admin line on user1, filter debug logger removed. The persona texts
 were set to demo values through the Modern dialog (Info Desk rev 14, Sales
 rev 6). Screenshots: `task13-*.png` in
 `$ZIMBRA_DEV_STATE/screens/`.
+
+## Final review fixes
+
+Date: 2026-12-11. Same container, package `0.0.0+6370ce4`.
+
+**Zimbra semantics (javap, 10.1.21 `zimbrastore.jar`).**
+`Notification.outOfOfficeIfNecessary` calls
+`AccountUtil.isDirectRecipient(account,
+account.getMultiAttr("zimbraPrefOutOfOfficeDirectAddress"), mm, 10)`
+unconditionally and skips with "not direct" when it returns false.
+`zimbraPrefOutOfOfficeDirectAddress` is a list of extra addresses, not a
+switch. `isDirectRecipient` looks at the first 10 of
+`MimeMessage.getAllRecipients()` (To, Cc, Bcc headers) and accepts an
+address matched by `AccountAddressMatcher` (primary name, canonical address,
+aliases, `zimbraAllowFromAddress`, alias domains) or equal, ignoring case, to
+a direct address. The reply goes to the envelope sender
+(`setRecipient(TO, new JavaMailInternetAddress(envSender, true))`), with the
+account's Reply-To when `zimbraPrefReplyToEnabled` is TRUE.
+
+**Package upgrade and removal guard.** `dpkg -i` of the new package over
+`0.0.0+a70f5d9` (dpkg reports a "downgrade": untagged versions are sha
+based), `zmmailboxdctl restart`, deploy loop, `zmprov fc`. With the hook on
+user1, COS `default` and domain `zimbra-dev.local`, `dpkg -r` was refused and
+named all three DNs; the package stayed installed (`ri`). With LDAP stopped
+the removal was refused with "could not check"; `PERSONAOOO_FORCE_REMOVE=1`
+printed the warning and passed. `prerm upgrade` and `prerm 1` (rpm upgrade)
+exit 0 without a check. Then the documented Uninstall: three list commands,
+`hook remove` for account, COS and domain, lists empty, restart, test
+message without `personaooo sent`, undeploy, `dpkg -r` succeeded, JAR gone.
+Reinstalled as in Install, `hook add account user1@zimbra-dev.local`.
+
+**hook helper.** With `personaooo;` on COS `default`: `zmprov ga user2`
+showed it (inherited), `zmprov ga -e user2` did not; `hook add account user2`
+set the account's own value instead of reporting "already set"; `hook remove
+account user2` cleared it and left the COS value.
+
+**Replies** (filter debug logger on user1 during the run):
+
+| Case | Message | Result |
+|---|---|---|
+| Envelope target | envelope `user2+env…`, `From: user2+hdr…`, `Reply-To: user2+rt…`, To info@ | `personaooo sent … to=user2+env…`; delivered reply has `To: user2+env…` |
+| Dedup | same envelope again | `skip: already sent … sender=user2+env…` |
+| Bcc only | envelope to info@, `To: someone@example.org` | `skip: not direct` |
+| Persona Reply-To | Info Desk identity with Reply-To `Help Desk <helpdesk@…>` | reply carries `Reply-To: Help Desk <helpdesk@zimbra-dev.local>` |
+
+**Two clients.** Classic opened on *Persona Out of Office*. In Modern, Info
+Desk text changed and saved (rev 14 to 15). In the still open Classic page,
+which showed the old Info Desk text, Sales changed and saved: stored Info Desk
+kept the Modern text (rev 15), Sales got the Classic text (rev 6 to 7).
+Screenshots `final-fix-*.png` in `$ZIMBRA_DEV_STATE/screens/`.
+
+**State left behind.** Package `0.0.0+6370ce4` installed, both zimlets
+deployed, admin line on user1 only, filter debug logger removed, Info Desk
+Reply-To off again, demo texts set through Classic (Info Desk rev 16, Sales
+rev 8).
