@@ -14,30 +14,26 @@ Example: mail to `info@` gets "The office is closed until 6 January" from
 
 ## Components
 
-```
-                    user edits settings
-          +--------------------+   +--------------------+
-          | Classic UI zimlet  |   | Modern UI zimlet   |
-          | ch_oetiker_        |   | ch-oetiker-        |
-          | personaooo         |   | personaooo         |
-          +---------+----------+   +---------+----------+
-                    |  both use shared/personaooo-config.js
-                    v                        v
-          +---------------------------------------------+
-          | account attribute zimbraZimletUserProperties|
-          | ch_oetiker_personaooo:config = { JSON }     |
-          +----------------------+----------------------+
-                                 | read on every delivery
-  incoming mail                  v
-  Postfix -> amavis -> LMTP -> sieve: zimbraAdminSieveScriptBefore
-                                 "personaooo;"
-                                 |
-                                 v
-          +---------------------------------------------+
-          | server extension personaooo.jar             |
-          | /opt/zimbra/lib/ext/oposs-personaooo/       |
-          | match -> skip rules -> dedup -> send reply  |
-          +---------------------------------------------+
+```mermaid
+flowchart TB
+    user(["User edits settings"])
+    classic["Classic UI zimlet<br>ch_oetiker_personaooo<br>uses shared/personaooo-config.js"]
+    modern["Modern UI zimlet<br>ch-oetiker-personaooo<br>uses shared/personaooo-config.js"]
+    config[("Account attribute zimbraZimletUserProperties<br>ch_oetiker_personaooo:config = JSON")]
+    mail(["Incoming mail"])
+    mta["Postfix, amavis, LMTP"]
+    sieve["Admin sieve script<br>zimbraAdminSieveScriptBefore: personaooo;"]
+    ext["Server extension personaooo.jar<br>/opt/zimbra/lib/ext/oposs-personaooo/<br>match, skip rules, dedup, send reply"]
+    ooo[("Table out_of_office<br>dedup of Zimbra's own reply")]
+    builtin["Zimbra's own out-of-office reply"]
+
+    user --> classic & modern
+    classic & modern -- save --> config
+    mail --> mta --> sieve --> ext
+    config -- read on every delivery --> ext
+    ext -- "sender answered by a persona" --> ooo
+    ooo -- "checked before each reply:<br>already sent, skip" --> builtin
+    mta -- after delivery --> builtin
 ```
 
 | Part | Where | What it does |
