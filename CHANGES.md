@@ -16,4 +16,4 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - Per-persona out-of-office replies for Zimbra 10.1: each persona (an identity with an alias or plus address) has its own reply text and time window, and the reply is sent from the persona's address, once per sender.
 - Server extension `personaooo.jar` with the sieve command `personaooo`, enabled by the admin line `personaooo;` in `zimbraAdminSieveScriptBefore`. It follows the skip rules of Zimbra's own out-of-office reply.
 - Settings in the Classic web client (zimlet `ch_oetiker_personaooo`, under Preferences) and in the Modern web client (zimlet `ch-oetiker-personaooo`, in the gear menu), in English and German.
-- Package `personaooo-zimbra` as .deb and .rpm. It refuses removal while the admin line is still set.
+- Package `personaooo-zimbra` as .deb and .rpm, in the oposs package repository on gitea.oetiker.ch and on the GitHub release. It refuses removal while the admin line is still set.

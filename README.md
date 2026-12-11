@@ -18,13 +18,30 @@ Developed and tested on Zimbra 10.1.21 Network Edition.
 
 ## Install
 
-Download `personaooo-zimbra_<version>_all.deb` or
-`personaooo-zimbra-<version>-1.noarch.rpm` from
-<https://github.com/oposs/zimlet-outofoffice/releases/latest> and install it on
-every mailbox server, as root:
+On every mailbox server, add the oposs package repository and install
+`personaooo-zimbra`.
+
+Debian and Ubuntu:
 
 ```sh
-dpkg -i personaooo-zimbra_<version>_all.deb      # or: rpm -i personaooo-zimbra-<version>-1.noarch.rpm
+sudo install -d -m 0755 /etc/apt/keyrings
+sudo curl -fsSL -o /etc/apt/keyrings/gitea-oposs.asc https://gitea.oetiker.ch/api/packages/oposs/debian/repository.key
+echo "deb [signed-by=/etc/apt/keyrings/gitea-oposs.asc] https://gitea.oetiker.ch/api/packages/oposs/debian stable main" | sudo tee /etc/apt/sources.list.d/oposs.list
+sudo apt update && sudo apt install personaooo-zimbra
+```
+
+RHEL, Rocky and Alma, with dnf4 and dnf5 alike:
+
+```sh
+sudo curl -fsSL -o /etc/yum.repos.d/oposs.repo https://gitea.oetiker.ch/api/packages/oposs/rpm.repo
+sudo dnf install personaooo-zimbra
+```
+
+The .deb and .rpm are also on the
+[releases page](https://github.com/oposs/zimlet-outofoffice/releases/latest).
+Then, as root, restart mailboxd and deploy both zimlets:
+
+```sh
 su - zimbra -c 'zmmailboxdctl restart'
 for z in /usr/share/personaooo-zimbra/*.zip; do su - zimbra -c "zmzimletctl deploy $z"; done
 su - zimbra -c 'zmprov fc zimlet && zmprov fc cos && zmprov fc account'

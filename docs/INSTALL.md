@@ -49,9 +49,11 @@ It lists `/opt/zimbra/lib/ext/personaooo/personaooo.jar`,
 
 ## Install
 
-Download the .deb or .rpm of the latest release from
+Install `personaooo-zimbra` from the oposs package repository on
+gitea.oetiker.ch (`apt install` or `dnf install`, see the README), download the
+.deb or .rpm of the latest release from
 <https://github.com/oposs/zimlet-outofoffice/releases/latest>, or build it as
-above. As root:
+above. As root, with a downloaded or built package:
 
 ```sh
 dpkg -i personaooo-zimbra_<version>_all.deb      # or: rpm -i personaooo-zimbra-<version>-1.noarch.rpm
