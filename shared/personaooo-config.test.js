@@ -150,26 +150,73 @@ test('entryFromFields with cleared dates and no stored entry', () => {
   assert.deepStrictEqual(w, { addresses: ['a@b.c'], enabled: false, text: '', from: null, until: null });
 });
 
-test('buildConfig drops missing personas and writes only set or existing ones', () => {
-  const stored = { sales: SALES, gone: { enabled: true, text: 'x', rev: 1 } };
-  const blank = { addresses: ['i@x.y'], enabled: false, text: ' ', from: null, until: null };
-  const rows = [
-    { id: 'sales', values: { addresses: ['s@x.y'], enabled: false, text: 'away', from: SALES.from, until: SALES.until } },
-    { id: 'info', values: blank },
-    { id: 'new', values: Object.assign({}, blank, { until: '2027-01-01T23:59:00+00:00' }) }
-  ];
-  const cfg = C.buildConfig(stored, rows);
-  assert.deepStrictEqual(Object.keys(cfg).sort(), ['new', 'sales']);
-  assert.strictEqual(cfg.sales.enabled, false);
-  assert.strictEqual(cfg.sales.rev, 3);
-  assert.strictEqual(cfg.sales.from, SALES.from);
-  assert.strictEqual(cfg.new.rev, 1);
-  assert.deepStrictEqual(stored.sales, SALES);
+test('mergeConfig: untouched rows keep the fresh value, edits apply on top', () => {
+  // Displayed (stale) state had sales and info disabled; meanwhile the other UI
+  // enabled info. This session edits only sales.
+  const infoFresh = { addresses: ['i@x.y'], enabled: true, text: 'modern', from: null, until: null, rev: 4 };
+  const salesFresh = Object.assign({ extra: 'keep' }, SALES);
+  const fresh = { sales: salesFresh, info: infoFresh };
+  const ids = [{ id: 'sales', addresses: ['s@x.y'] }, { id: 'info', addresses: ['i@x.y'] }];
+  const edit = { id: 'sales', values: { addresses: ['stale@x.y'], enabled: true, text: 'classic', from: null, until: null } };
+  const cfg = C.mergeConfig(fresh, ids, [edit]);
+  assert.deepStrictEqual(cfg.info, infoFresh);
+  assert.strictEqual(cfg.sales.text, 'classic');
+  assert.strictEqual(cfg.sales.enabled, true);
+  assert.deepStrictEqual(cfg.sales.addresses, ['s@x.y']);
+  assert.strictEqual(cfg.sales.rev, SALES.rev + 1);
+  assert.strictEqual(cfg.sales.extra, 'keep');
+  assert.deepStrictEqual(fresh.sales, Object.assign({ extra: 'keep' }, SALES));
+  assert.deepStrictEqual(edit.values.addresses, ['stale@x.y']);
 });
 
-test('buildConfig keeps an unchanged entry as it is', () => {
+test('mergeConfig keeps entries of identities that were not displayed', () => {
+  const later = { addresses: ['l@x.y'], enabled: true, text: 'later', from: null, until: null, rev: 1 };
+  const cfg = C.mergeConfig({ later: later }, [{ id: 'sales', addresses: [] }, { id: 'later', addresses: ['l@x.y'] }],
+    [{ id: 'sales', values: { enabled: true, text: 't', from: null, until: null } }]);
+  assert.deepStrictEqual(cfg.later, later);
+  assert.strictEqual(cfg.sales.rev, 1);
+});
+
+test('mergeConfig drops entries and edits of identities that are gone', () => {
+  const cfg = C.mergeConfig({ gone: { enabled: true, text: 'x', rev: 1 }, sales: SALES },
+    [{ id: 'sales', addresses: SALES.addresses }],
+    [{ id: 'deleted', values: { enabled: true, text: 't', from: null, until: null } }]);
+  assert.deepStrictEqual(Object.keys(cfg), ['sales']);
+  assert.deepStrictEqual(cfg.sales, SALES);
+});
+
+test('mergeConfig writes an edited row without entry only if a value is set', () => {
+  const ids = [{ id: 'a', addresses: [] }, { id: 'b', addresses: [] }];
+  const blank = { enabled: false, text: ' ', from: null, until: null };
+  const cfg = C.mergeConfig({}, ids, [{ id: 'a', values: blank },
+    { id: 'b', values: Object.assign({}, blank, { until: '2027-01-01T23:59:00+00:00' }) }]);
+  assert.deepStrictEqual(Object.keys(cfg), ['b']);
+});
+
+test('mergeConfig with an unchanged row keeps the entry as it is', () => {
   const orig = C.fieldsFromEntry(SALES, 'UTC');
   const v = C.entryFromFields(orig, orig, SALES, SALES.addresses, 'UTC');
-  const cfg = C.buildConfig({ sales: SALES }, [{ id: 'sales', values: v }]);
+  const cfg = C.mergeConfig({ sales: SALES }, [{ id: 'sales', addresses: SALES.addresses }], [{ id: 'sales', values: v }]);
   assert.deepStrictEqual(cfg.sales, SALES);
+});
+
+test('infoConfig and infoIdentities read a GetInfoResponse', () => {
+  const info = {
+    props: { prop: [{ zimlet: 'other', name: 'config', _content: '{"x":1}' },
+      { zimlet: 'ch_oetiker_personaooo', name: 'config', _content: '{"a":{"rev":2}}' }] },
+    identities: { identity: [
+      { id: 'def', name: 'DEFAULT', _attrs: { zimbraPrefFromAddress: 'u@x.y' } },
+      { id: 'a', name: 'Sales', _attrs: { zimbraPrefFromAddress: 'Sales@x.y',
+        zimbraPrefWhenSentToAddresses: ['s2@x.y', 'sales@x.y'] } },
+      { id: 'b', name: 'Info', _attrs: { zimbraPrefFromAddress: ['i@x.y'], zimbraPrefWhenSentToAddresses: 'i2@x.y' } }
+    ] }
+  };
+  assert.deepStrictEqual(C.infoConfig(info), { a: { rev: 2 } });
+  assert.deepStrictEqual(C.infoIdentities(info), [
+    { id: 'a', addresses: ['sales@x.y', 's2@x.y'] },
+    { id: 'b', addresses: ['i@x.y', 'i2@x.y'] }
+  ]);
+  assert.deepStrictEqual(C.infoConfig({}), {});
+  assert.deepStrictEqual(C.infoIdentities({ identities: { identity: { id: 'c', name: 'C', _attrs: {} } } }),
+    [{ id: 'c', addresses: [] }]);
 });

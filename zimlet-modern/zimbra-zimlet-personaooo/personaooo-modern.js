@@ -189,22 +189,11 @@ zimlet(function (context) {
         return out;
     }
 
-    function storedConfig(info) {
-        var props = asList(info.props && info.props.prop);
-        var i;
-        for (i = 0; i < props.length; i++) {
-            if (props[i] && props[i].zimlet === C.ZIMLET && props[i].name === C.PROP) {
-                return C.parse(props[i]._content);
-            }
-        }
-        return {};
-    }
-
     /* Everything the dialog needs from a GetInfoResponse. */
     function modelFromInfo(info) {
         var tzName = attr(info.prefs, 'zimbraPrefTimeZoneId') || '';
         var tz = safeTz(tzName);
-        var stored = storedConfig(info);
+        var stored = C.infoConfig(info);
         var personas = personasFromInfo(info);
         var fields = {};
         var i;
@@ -250,14 +239,22 @@ zimlet(function (context) {
             model.stored[persona.id], persona.addresses, model.tz);
     }
 
-    /* New config (rules in PersonaOooConfig.buildConfig). */
-    function buildConfig(model) {
-        var rows = [];
+    /*
+     * New config (rules in PersonaOooConfig.mergeConfig): the rows changed in
+     * this dialog applied on top of the config and identities in fresh, a
+     * GetInfoResponse read right before saving.
+     */
+    function buildConfig(model, fresh) {
+        var edits = [];
         var i;
+        var p;
         for (i = 0; i < model.personas.length; i++) {
-            rows.push({ id: model.personas[i].id, values: rowValues(model, model.personas[i]) });
+            p = model.personas[i];
+            if (rowChanged(model.fields[p.id], model.orig[p.id])) {
+                edits.push({ id: p.id, values: rowValues(model, p) });
+            }
         }
-        return C.buildConfig(model.stored, rows);
+        return C.mergeConfig(C.infoConfig(fresh), C.infoIdentities(fresh), edits);
     }
 
     /* Validation messages per persona id; empty object if all are valid. */
@@ -413,15 +410,22 @@ zimlet(function (context) {
                 patch({ errors: errors, banner: 'errorsBlockSave' });
                 return;
             }
-            json = C.serialize(buildConfig(model));
             patch({ errors: {}, banner: null, saving: true });
-            request('ModifyProperties', {
-                prop: [{ zimlet: C.ZIMLET, name: C.PROP, _content: json }]
+            /* Re-read right before writing, so changes made meanwhile elsewhere survive. */
+            request('GetInfo', { sections: 'idents,props' }).then(function (fresh) {
+                if (!fresh || !fresh.identities) {
+                    /* Every account has an identity; without any, the read failed. */
+                    throw new Error('GetInfo returned no identities');
+                }
+                json = C.serialize(buildConfig(model, fresh));
+                return request('ModifyProperties', {
+                    prop: [{ zimlet: C.ZIMLET, name: C.PROP, _content: json }]
+                });
             }).then(function () {
                 closeDialog();
             }, function (err) {
                 if (window.console) {
-                    window.console.warn('personaooo: ModifyProperties failed', err);
+                    window.console.warn('personaooo: save failed', err);
                 }
                 patch({ saving: false, banner: 'saveFailed' });
             });

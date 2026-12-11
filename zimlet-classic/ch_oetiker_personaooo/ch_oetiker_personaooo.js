@@ -249,14 +249,20 @@ PersonaOooClassic.definePage = function () {
             PersonaOooClassic.addresses(row.identity), this._tz);
     };
 
-    /* New config (rules in PersonaOooConfig.buildConfig). */
-    P.prototype._buildConfig = function () {
-        var rows = [];
+    /*
+     * New config (rules in PersonaOooConfig.mergeConfig): the rows changed in
+     * this session applied on top of the config and identities read right
+     * before saving.
+     */
+    P.prototype._buildConfig = function (fresh) {
+        var edits = [];
         var i;
         for (i = 0; i < this._rows.length; i++) {
-            rows.push({ id: this._rows[i].id, values: this._rowValues(this._rows[i]) });
+            if (this._rowChanged(this._rows[i])) {
+                edits.push({ id: this._rows[i].id, values: this._rowValues(this._rows[i]) });
+            }
         }
-        return PersonaOooConfig.buildConfig(this._stored, rows);
+        return PersonaOooConfig.mergeConfig(fresh.stored, fresh.identities, edits);
     };
 
     P.prototype.isDirty = function () {
@@ -304,19 +310,72 @@ PersonaOooClassic.definePage = function () {
     };
 
     /*
-     * Called by the save flow for every page after validation. The property
-     * write joins the Preferences batch, so a fault keeps the Preferences view
-     * open with the edited (still dirty) fields for a retry. Own request
-     * instead of ZmZimletBase.saveUserProperties, which has no error callback.
+     * Runs before the save: re-reads the stored config and the identities, so
+     * the save does not overwrite changes made meanwhile in the Modern UI or
+     * in another tab. A failed read cancels the whole save; the fields stay
+     * edited for a retry.
+     */
+    P.prototype.getPreSaveCallback = function () {
+        this._fresh = null;
+        return this.isDirty() ? new AjxCallback(this, this._preSave) : null;
+    };
+
+    P.prototype._preSave = function (continueCallback) {
+        var jsonObj = { GetInfoRequest: { _jsns: 'urn:zimbraAccount', sections: 'props,idents' } };
+        appCtxt.getAppController().sendRequest({
+            jsonObj: jsonObj,
+            asyncMode: true,
+            noBusyOverlay: true,
+            callback: new AjxCallback(this, this._preSaveRead, [continueCallback]),
+            errorCallback: new AjxCallback(this, this._preSaveFailed, [continueCallback])
+        });
+    };
+
+    P.prototype._preSaveRead = function (continueCallback, result) {
+        var resp = result && result.getResponse ? result.getResponse() : null;
+        var info = resp && resp.GetInfoResponse;
+        if (!info || !info.identities) {
+            /* Every account has an identity; without any, the read failed. */
+            this._preSaveFailed(continueCallback);
+            return;
+        }
+        this._fresh = {
+            stored: PersonaOooConfig.infoConfig(info),
+            identities: PersonaOooConfig.infoIdentities(info)
+        };
+        continueCallback.run(true);
+    };
+
+    P.prototype._preSaveFailed = function (continueCallback, ex) {
+        this._fresh = null;
+        appCtxt.setStatusMsg(this._msg('saveFailed'), ZmStatusView.LEVEL_CRITICAL);
+        continueCallback.run(false);
+        return !(ex && (ex.code === ZmCsfeException.SVC_AUTH_EXPIRED ||
+            ex.code === ZmCsfeException.SVC_AUTH_REQUIRED));
+    };
+
+    /*
+     * Called by the save flow for every page after validation and after the
+     * pre-save read. The property write joins the Preferences batch, so a
+     * fault keeps the Preferences view open with the edited (still dirty)
+     * fields for a retry. Own request instead of
+     * ZmZimletBase.saveUserProperties, which has no error callback.
      */
     P.prototype.addCommand = function (batchCmd) {
         var json;
         var soapDoc;
         var prop;
+        var fresh = this._fresh;
+        this._fresh = null;
         if (!batchCmd || !this.isDirty()) {
             return;
         }
-        json = PersonaOooConfig.serialize(this._buildConfig());
+        if (!fresh) {
+            /* No fresh state (save path without pre-save): never write a stale base. */
+            appCtxt.setStatusMsg(this._msg('saveFailed'), ZmStatusView.LEVEL_CRITICAL);
+            return;
+        }
+        json = PersonaOooConfig.serialize(this._buildConfig(fresh));
         soapDoc = AjxSoapDoc.create('ModifyPropertiesRequest', 'urn:zimbraAccount');
         prop = soapDoc.set('prop', json);
         prop.setAttribute('zimlet', PersonaOooConfig.ZIMLET);

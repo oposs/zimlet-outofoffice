@@ -265,25 +265,91 @@ var PersonaOooConfig = (function () {
         };
     }
 
+    function asList(v) {
+        if (v === undefined || v === null || v === '') {
+            return [];
+        }
+        return isArray(v) ? v : [v];
+    }
+
+    function firstOf(v) {
+        return isArray(v) ? v[0] : v;
+    }
+
+    /* The stored config from a GetInfoResponse (JSON, section props). */
+    function infoConfig(info) {
+        var props = asList(info && info.props && info.props.prop);
+        var i;
+        for (i = 0; i < props.length; i++) {
+            if (props[i] && props[i].zimlet === ZIMLET && props[i].name === PROP) {
+                return parse(props[i]._content);
+            }
+        }
+        return {};
+    }
+
     /*
-     * New config from the stored one and the current personas
-     * ([{id, values}], values as from entryFromFields): drops entries of
-     * personas that no longer exist and updates every persona that has an
-     * entry or any value set.
+     * The identities from a GetInfoResponse (JSON, section idents) except the
+     * default one, as [{id, addresses}].
      */
-    function buildConfig(stored, rows) {
+    function infoIdentities(info) {
+        var idents = asList(info && info.identities && info.identities.identity);
+        var out = [];
+        var i;
+        var a;
+        for (i = 0; i < idents.length; i++) {
+            if (!idents[i] || !idents[i].id || idents[i].name === 'DEFAULT') {
+                continue;
+            }
+            a = idents[i]._attrs || {};
+            out.push({
+                id: idents[i].id,
+                addresses: identityAddresses(firstOf(a.zimbraPrefFromAddress),
+                    asList(a.zimbraPrefWhenSentToAddresses))
+            });
+        }
+        return out;
+    }
+
+    /*
+     * New config to save, built on the config and identities read right
+     * before saving (fresh, identities as from infoIdentities) so that changes
+     * made meanwhile in the other UI or another tab survive. Only the edited
+     * rows ([{id, values}], values as from entryFromFields, rows the user
+     * changed in this session) are applied, with the current addresses of
+     * their identity. Entries of identities that no longer exist are dropped,
+     * as are edits of such identities; all other entries stay as stored. An
+     * edited row without an entry is written only if it has a value set.
+     */
+    function mergeConfig(fresh, identities, edits) {
+        var addrs = {};
         var ids = [];
         var cfg;
         var i;
+        var id;
         var v;
-        for (i = 0; i < rows.length; i++) {
-            ids.push(rows[i].id);
+        var k;
+        var values;
+        for (i = 0; i < identities.length; i++) {
+            ids.push(identities[i].id);
+            addrs[identities[i].id] = identities[i].addresses || [];
         }
-        cfg = removeMissing(isObject(stored) ? stored : {}, ids);
-        for (i = 0; i < rows.length; i++) {
-            v = rows[i].values;
-            if (cfg[rows[i].id] || v.enabled || /\S/.test(v.text) || v.from || v.until) {
-                cfg = updateEntry(cfg, rows[i].id, v);
+        cfg = removeMissing(isObject(fresh) ? fresh : {}, ids);
+        for (i = 0; i < edits.length; i++) {
+            id = edits[i].id;
+            v = edits[i].values;
+            if (!Object.prototype.hasOwnProperty.call(addrs, id)) {
+                continue;
+            }
+            if (cfg[id] || v.enabled || /\S/.test(v.text || '') || v.from || v.until) {
+                values = {};
+                for (k in v) {
+                    if (Object.prototype.hasOwnProperty.call(v, k)) {
+                        values[k] = v[k];
+                    }
+                }
+                values.addresses = addrs[id];
+                cfg = updateEntry(cfg, id, values);
             }
         }
         return cfg;
@@ -302,7 +368,9 @@ var PersonaOooConfig = (function () {
         isoToZoned: isoToZoned,
         fieldsFromEntry: fieldsFromEntry,
         entryFromFields: entryFromFields,
-        buildConfig: buildConfig
+        infoConfig: infoConfig,
+        infoIdentities: infoIdentities,
+        mergeConfig: mergeConfig
     };
 }());
 
