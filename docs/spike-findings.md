@@ -349,3 +349,55 @@ return path read as Notification does.
 **State left behind.** The real JAR is installed. user1 keeps both identities,
 `zimbraAllowFromAddress: user1+sales@zimbra-dev.local`, the valid config
 (Info Desk at rev 8, Sales at rev 2). The filter debug logger is off again. user2 holds the replies.
+
+## End-to-end (Task 13)
+
+Date: 2026-12-11. Container `zimbra-dev` (Zimbra 10.1.21 NE), brought to a
+clean state in place, not reset from the snapshot.
+
+**Uninstall (INSTALL.md, Uninstall).** The JAR and both zimlets from earlier
+tasks were installed; the admin line was set on user1 only. `hook remove ga
+user1@zimbra-dev.local`, `zmmailboxdctl restart`, then a message with
+subject `spike ...` to info@: no `personaooo` line in `mailbox.log`, and
+user1's own rule filed it into `/spike`. Both zimlets undeployed. `dpkg -r
+personaooo-zimbra` reported the package as not installed (the JAR had been
+copied by hand in Task 8), so `/opt/zimbra/lib/ext/personaooo` was removed by
+hand, then `zmmailboxdctl restart`. user1's identities,
+`zimbraAllowFromAddress` and the stored config were left in place.
+
+**Build and install.** `server/build.sh package`, `zimlet-classic/build.sh`,
+`zimlet-modern/build.sh`, `packaging/build-packages.sh`. `dpkg-deb -c` of
+`personaooo-zimbra_0.0.0+a70f5d9_all.deb`: the JAR and both zimlet zips, no
+other file. Install as in INSTALL.md: `dpkg -i`, restart (the three
+`personaooo` lines of Verify appear), deploy loop (both zimlets added to COS
+`default`), `zmprov fc zimlet`, `fc cos`, `fc account`, `hook add ga
+user1@zimbra-dev.local`. A second `hook add` printed `already set`. `hook add
+gc default`, the two "where is it set" commands of Uninstall step 1 and `hook
+remove gc default` were also run once; the commands listed user1 and
+`default`, and the COS value was empty again afterwards.
+
+**Configuration in the UI.** Fresh browser profiles (no cache). Classic:
+*Preferences* > *Persona Out of Office*, Info Desk text changed and saved
+(rev 12 to 13). Modern: gear menu > *Persona Out of Office*, Sales text
+changed and saved (rev 4 to 5). Each client showed the other's change.
+
+**Cases.** Sender `user2+t13@zimbra-dev.local`, new to the dedup state; the
+text changes had also reset it (rev bump). Filter debug logging on for user1
+during the run.
+
+| Case | Sent to | Result |
+|---|---|---|
+| (a) | info@ | INFO `personaooo sent persona=9c63479c-... to=user2+t13@zimbra-dev.local`; reply `From: Info Desk <info@zimbra-dev.local>`, `Subject: Re: t13 a`, `In-Reply-To`/`References` = original Message-Id, `Auto-Submitted: auto-replied`, `Precedence: bulk`, body = the text saved in Classic (UTF-8 intact) |
+| (b) | info@ again | DEBUG `personaooo skip: already sent persona=9c63479c-... sender=user2+t13@zimbra-dev.local`; no reply |
+| (c) | user1+sales@ | INFO `personaooo sent persona=efd00631-...`; reply `From: Sales Team <user1+sales@zimbra-dev.local>`, body = the text saved in Modern |
+| (d) | info@ with `Precedence: bulk` | DEBUG `personaooo skip: precedence bulk`; no reply |
+| (e) | user1@ | DEBUG `personaooo skip: no persona matched [user1@zimbra-dev.local]`; no reply |
+
+user2 received exactly two replies (a, c). All five messages were delivered
+to user1's Inbox. `grep -c 'personaooo failed' mailbox.log`: 0.
+
+**State left behind.** Package `personaooo-zimbra` installed, both zimlets
+deployed, admin line on user1, filter debug logger removed. The persona texts
+were set to demo values through the Modern dialog (Info Desk rev 14, Sales
+rev 6). Screenshots: `task13-*.png` in
+`$HOME/.cache/personaooo-dev/screens/`.
