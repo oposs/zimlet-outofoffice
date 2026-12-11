@@ -19,7 +19,7 @@ zimlet(function (context) {
     var components = context.shims['@zimbra-client/components'];
     var ModalDialog = components.ModalDialog;
     var ActionMenuItem = components.ActionMenuItem;
-    var MODAL_ID = 'zimbra-zimlet-personaooo';
+    var MODAL_ID = 'ch-oetiker-personaooo';
     var FIELDS = ['enabled', 'text', 'fromDate', 'fromTime', 'untilDate', 'untilTime'];
 
     /* Same texts as the Classic zimlet's .properties files, plus loadFailed. */

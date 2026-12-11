@@ -18,7 +18,7 @@ Example: mail to `info@` gets "The office is closed until 6 January" from
                     user edits settings
           +--------------------+   +--------------------+
           | Classic UI zimlet  |   | Modern UI zimlet   |
-          | ch_oetiker_        |   | zimbra-zimlet-     |
+          | ch_oetiker_        |   | ch-oetiker-        |
           | personaooo         |   | personaooo         |
           +---------+----------+   +---------+----------+
                     |  both use shared/personaooo-config.js

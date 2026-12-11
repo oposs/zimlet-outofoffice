@@ -29,7 +29,7 @@ The package contains this file as
 server/fetch-zimbra-jars.sh      # once
 server/build.sh package          # builds server/extension/target/personaooo.jar
 zimlet-classic/build.sh          # writes dist/ch_oetiker_personaooo.zip
-zimlet-modern/build.sh           # writes dist/zimbra-zimlet-personaooo.zip
+zimlet-modern/build.sh           # writes dist/ch-oetiker-personaooo.zip
 packaging/build-packages.sh      # writes dist/*.deb and dist/*.rpm
 ```
 
@@ -43,7 +43,7 @@ dpkg-deb -c dist/personaooo-zimbra_*_all.deb
 
 It lists `/opt/zimbra/lib/ext/personaooo/personaooo.jar`,
 `/usr/share/personaooo-zimbra/ch_oetiker_personaooo.zip`,
-`/usr/share/personaooo-zimbra/zimbra-zimlet-personaooo.zip`, and
+`/usr/share/personaooo-zimbra/ch-oetiker-personaooo.zip`, and
 `INSTALL.md` and `README.md` in `/usr/share/doc/personaooo-zimbra/`.
 `dpkg-deb -I` shows the `prerm` script (see Uninstall).
 
@@ -63,7 +63,7 @@ zimlet zips in `/usr/share/personaooo-zimbra/`. It changes no LDAP data and
 restarts nothing.
 
 The loop deploys both zimlets: `ch_oetiker_personaooo` (Classic web client)
-and `zimbra-zimlet-personaooo` (Modern web client). `zmzimletctl deploy`
+and `ch-oetiker-personaooo` (Modern web client). `zmzimletctl deploy`
 enables them in the COS `default` only; for another COS run
 `zmzimletctl acl <zimlet name> <cos> grant` for each zimlet (untested).
 During development, `zmprov fc zimlet` alone did not make a newly deployed
@@ -225,7 +225,7 @@ mailbox server, then steps 4 and 5 (step 5 on every mailbox server).
 
    ```sh
    su - zimbra -c 'zmzimletctl undeploy ch_oetiker_personaooo'
-   su - zimbra -c 'zmzimletctl undeploy zimbra-zimlet-personaooo'
+   su - zimbra -c 'zmzimletctl undeploy ch-oetiker-personaooo'
    ```
 
 5. As root, remove the package, restart and check:

@@ -20,7 +20,7 @@ Developed and tested on Zimbra 10.1.21 Network Edition.
   sender, as Zimbra's own reply does.
 - `zimlet-classic/`: zimlet `ch_oetiker_personaooo` for the Classic web
   client, a section under *Preferences*.
-- `zimlet-modern/`: zimlet `zimbra-zimlet-personaooo` for the Modern web
+- `zimlet-modern/`: zimlet `ch-oetiker-personaooo` for the Modern web
   client, a dialog opened from the gear menu.
 - `shared/personaooo-config.js`: configuration module used by both zimlets.
   The settings are stored as JSON in the zimlet user property
