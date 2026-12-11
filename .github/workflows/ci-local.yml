@@ -1,0 +1,60 @@
+name: CI (local jobs)
+
+# This repository's own CI jobs, called from ci.yml. They run the same
+# scripts a developer runs: Maven and nfpm inside podman, which the
+# ubuntu-latest runner provides.
+on:
+  workflow_call:
+    inputs:
+      ref:
+        description: The commit to test; empty takes the commit that triggered the run.
+        type: string
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  extension:
+    name: Server extension
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+
+      - name: Fetch the Zimbra jars
+        run: server/fetch-zimbra-jars.sh
+
+      - name: Build and test
+        run: server/build.sh clean package
+
+  zimlets:
+    name: Shared module and zimlets
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+
+      - name: Test the shared config module
+        run: node --test shared/
+
+      # Zimbra compiles Classic zimlet JS with a Rhino-based tool that only
+      # accepts ES3; one syntax error there breaks every zimlet of the user.
+      - name: Check the Classic code is ES3
+        run: |
+          npx --yes acorn@8 --ecma3 --silent shared/personaooo-config.js
+          npx --yes acorn@8 --ecma3 --silent zimlet-classic/ch_oetiker_personaooo/ch_oetiker_personaooo.js
+
+      - name: Build both zimlets
+        run: |
+          zimlet-classic/build.sh
+          zimlet-modern/build.sh

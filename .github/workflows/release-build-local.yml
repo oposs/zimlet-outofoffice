@@ -1,0 +1,62 @@
+name: Release build (local)
+
+# Builds personaooo-zimbra as .deb and .rpm (arch all / noarch) with the
+# repository's own scripts: the JAR and its tests in Maven, both zimlet zips,
+# then nfpm. Called from release-build.yml.
+on:
+  workflow_call:
+    inputs:
+      version:
+        description: The version being released.
+        type: string
+        required: true
+      ref:
+        description: The release branch head to build.
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  packages:
+    name: Packages
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+
+      - name: Fetch the Zimbra jars
+        run: server/fetch-zimbra-jars.sh
+
+      - name: Build the extension
+        run: server/build.sh clean package
+
+      - name: Build both zimlets
+        run: |
+          zimlet-classic/build.sh
+          zimlet-modern/build.sh
+
+      - name: Build the packages
+        env:
+          VERSION: ${{ inputs.version }}
+        run: packaging/build-packages.sh
+
+      - name: Check the package contents
+        run: |
+          for f in dist/*.deb; do dpkg-deb -c "$f"; done
+          for f in dist/*.deb; do
+            dpkg-deb -c "$f" | grep -q '/opt/zimbra/lib/ext/personaooo/personaooo.jar$'
+            dpkg-deb -c "$f" | grep -q '/usr/share/personaooo-zimbra/ch_oetiker_personaooo.zip$'
+            dpkg-deb -c "$f" | grep -q '/usr/share/personaooo-zimbra/ch-oetiker-personaooo.zip$'
+          done
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-asset-packages
+          path: |
+            dist/*.deb
+            dist/*.rpm
+          if-no-files-found: error

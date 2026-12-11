@@ -31,6 +31,10 @@ contents:
     dst: /usr/share/doc/personaooo-zimbra/README.md
     file_info:
       mode: 0644
+  - src: LICENSE
+    dst: /usr/share/doc/personaooo-zimbra/copyright
+    file_info:
+      mode: 0644
 scripts:
   postinstall: packaging/postinstall.sh
   # Refuses removal (not upgrade) while the admin hook is still set

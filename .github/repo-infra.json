@@ -1,0 +1,38 @@
+{
+  "version_files": [
+    {
+      "path": "server/pom.xml",
+      "pattern": "(?<head><artifactId>personaooo-parent</artifactId>\\n\\s*<version>)[^<]*",
+      "replacement": "$<head>$VERSION",
+      "verify": "<artifactId>personaooo-parent</artifactId>\\n\\s*<version>$VERSION<"
+    },
+    {
+      "path": "server/core/pom.xml",
+      "pattern": "(?<head><artifactId>personaooo-parent</artifactId>\\n\\s*<version>)[^<]*",
+      "replacement": "$<head>$VERSION",
+      "verify": "<artifactId>personaooo-parent</artifactId>\\n\\s*<version>$VERSION<"
+    },
+    {
+      "path": "server/extension/pom.xml",
+      "pattern": "(?<head><artifactId>personaooo-parent</artifactId>\\n\\s*<version>)[^<]*",
+      "replacement": "$<head>$VERSION",
+      "verify": "<artifactId>personaooo-parent</artifactId>\\n\\s*<version>$VERSION<"
+    },
+    {
+      "path": "zimlet-classic/ch_oetiker_personaooo/ch_oetiker_personaooo.xml",
+      "pattern": "^(?<head><zimlet name=\"[^\"]*\" version=\")[^\"]*\"",
+      "replacement": "$<head>$VERSION\"",
+      "verify": "^<zimlet name=\"[^\"]*\" version=\"$VERSION\""
+    },
+    {
+      "path": "zimlet-modern/ch-oetiker-personaooo/ch-oetiker-personaooo.xml",
+      "pattern": "^(?<head><zimlet name=\"[^\"]*\" version=\")[^\"]*\"",
+      "replacement": "$<head>$VERSION\"",
+      "verify": "^<zimlet name=\"[^\"]*\" version=\"$VERSION\""
+    }
+  ],
+  "release_assets": [
+    "personaooo-zimbra_*_all.deb",
+    "personaooo-zimbra-*.noarch.rpm"
+  ]
+}

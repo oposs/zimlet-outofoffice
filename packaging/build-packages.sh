@@ -14,8 +14,9 @@ for z in $ZIMLETS; do
     [ -f "$z" ] || { echo "missing $z: run zimlet-classic/build.sh and zimlet-modern/build.sh first" >&2; exit 1; }
 done
 
-# Tagged: the tag (v stripped); untagged: 0.0.0+<sha>, also when the sha starts with a digit.
-VERSION="$(git describe --tags 2>/dev/null | sed 's/^v//' || true)"
+# VERSION from the environment (the release build sets it); otherwise the tag
+# (v stripped); untagged: 0.0.0+<sha>, also when the sha starts with a digit.
+VERSION="${VERSION:-$(git describe --tags 2>/dev/null | sed 's/^v//' || true)}"
 [ -n "$VERSION" ] || VERSION="0.0.0+$(git rev-parse --short HEAD)"
 
 mkdir -p dist

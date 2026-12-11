@@ -1,4 +1,4 @@
-<zimlet name="ch_oetiker_personaooo" version="0.1.0" label="${msg.label}" description="${msg.description}">
+<zimlet name="ch_oetiker_personaooo" version="0.0.0" label="${msg.label}" description="${msg.description}">
     <include>personaooo-config.js</include>
     <include>ch_oetiker_personaooo.js</include>
     <includeCSS>ch_oetiker_personaooo.css</includeCSS>
