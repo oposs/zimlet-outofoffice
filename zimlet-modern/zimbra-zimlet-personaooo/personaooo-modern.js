@@ -209,7 +209,7 @@ zimlet(function (context) {
         var fields = {};
         var i;
         for (i = 0; i < personas.length; i++) {
-            fields[personas[i].id] = fieldsFromEntry(stored[personas[i].id], tz);
+            fields[personas[i].id] = C.fieldsFromEntry(stored[personas[i].id], tz);
         }
         return {
             tzName: tzName,
@@ -219,24 +219,6 @@ zimlet(function (context) {
             personas: personas,
             orig: fields,
             fields: fields
-        };
-    }
-
-    function fieldsFromEntry(e, tz) {
-        var from;
-        var until;
-        if (!e || typeof e !== 'object') {
-            e = {};
-        }
-        from = e.from ? C.isoToZoned(e.from, tz) : { date: '', time: '' };
-        until = e.until ? C.isoToZoned(e.until, tz) : { date: '', time: '' };
-        return {
-            enabled: !!e.enabled,
-            text: e.text || '',
-            fromDate: from.date,
-            fromTime: from.time,
-            untilDate: until.date,
-            untilTime: until.time
         };
     }
 
@@ -262,54 +244,20 @@ zimlet(function (context) {
         return false;
     }
 
-    /* Entry values from the fields. An unchanged date keeps its stored string. */
+    /* Entry values from the fields (rules in PersonaOooConfig.entryFromFields). */
     function rowValues(model, persona) {
-        var f = model.fields[persona.id];
-        var o = model.orig[persona.id];
-        var stored = model.stored[persona.id];
-        var from;
-        var until;
-        if (!stored || typeof stored !== 'object') {
-            stored = {};
-        }
-        if (f.fromDate === o.fromDate && f.fromTime === o.fromTime) {
-            from = stored.from || null;
-        } else {
-            from = C.zonedToIso(f.fromDate, f.fromTime, model.tz);
-        }
-        if (f.untilDate === o.untilDate && f.untilTime === o.untilTime) {
-            until = stored.until || null;
-        } else {
-            until = C.zonedToIso(f.untilDate, f.untilTime || '23:59', model.tz);
-        }
-        return {
-            addresses: persona.addresses,
-            enabled: f.enabled,
-            text: f.text,
-            from: from,
-            until: until
-        };
+        return C.entryFromFields(model.fields[persona.id], model.orig[persona.id],
+            model.stored[persona.id], persona.addresses, model.tz);
     }
 
-    /* New config: drops entries of deleted personas, updates every persona that has one or is set. */
+    /* New config (rules in PersonaOooConfig.buildConfig). */
     function buildConfig(model) {
-        var ids = [];
-        var cfg;
+        var rows = [];
         var i;
-        var p;
-        var v;
         for (i = 0; i < model.personas.length; i++) {
-            ids.push(model.personas[i].id);
+            rows.push({ id: model.personas[i].id, values: rowValues(model, model.personas[i]) });
         }
-        cfg = C.removeMissing(model.stored, ids);
-        for (i = 0; i < model.personas.length; i++) {
-            p = model.personas[i];
-            v = rowValues(model, p);
-            if (cfg[p.id] || v.enabled || /\S/.test(v.text) || v.from || v.until) {
-                cfg = C.updateEntry(cfg, p.id, v);
-            }
-        }
-        return cfg;
+        return C.buildConfig(model.stored, rows);
     }
 
     /* Validation messages per persona id; empty object if all are valid. */

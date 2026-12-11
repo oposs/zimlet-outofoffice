@@ -4,7 +4,9 @@
 # The served index.js is the shared module followed by the zimlet code, in one
 # function scope: the Modern client concatenates all zimlets into one script,
 # so nothing leaks into the shared global scope, and the module's
-# `module.exports` branch stays off. -FS drops entries whose source is gone.
+# `module.exports` branch stays off. The zip gets exactly the files listed
+# below (no glob over the staging dir, so leftovers there are never packed);
+# -FS drops zip entries not listed.
 set -euo pipefail
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -22,5 +24,6 @@ mkdir -p "$STAGE"
     printf '}());\n'
 } > "$STAGE/index.js"
 cp "$SRC/$NAME.xml" "$SRC/$NAME.properties" "$SRC/${NAME}_de.properties" "$STAGE/"
-zip -q -X -j -FS "$OUT" "$STAGE"/*
+zip -q -X -j -FS "$OUT" "$STAGE/index.js" "$STAGE/$NAME.xml" \
+    "$STAGE/$NAME.properties" "$STAGE/${NAME}_de.properties"
 echo "$OUT"

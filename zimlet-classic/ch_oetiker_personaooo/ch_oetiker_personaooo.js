@@ -209,19 +209,13 @@ PersonaOooClassic.definePage = function () {
     /* Puts the stored values of a persona into its fields and remembers them. */
     P.prototype._fillRow = function (row) {
         var e = this._stored[row.id];
-        var from;
-        var until;
-        if (!e || typeof e !== 'object') {
-            e = {};
-        }
-        from = e.from ? PersonaOooConfig.isoToZoned(e.from, this._tz) : { date: '', time: '' };
-        until = e.until ? PersonaOooConfig.isoToZoned(e.until, this._tz) : { date: '', time: '' };
-        this._el(row, 'enabled').checked = !!e.enabled;
-        this._el(row, 'text').value = e.text || '';
-        this._el(row, 'fromDate').value = from.date;
-        this._el(row, 'fromTime').value = from.time;
-        this._el(row, 'untilDate').value = until.date;
-        this._el(row, 'untilTime').value = until.time;
+        var f = PersonaOooConfig.fieldsFromEntry(e, this._tz);
+        this._el(row, 'enabled').checked = f.enabled;
+        this._el(row, 'text').value = f.text;
+        this._el(row, 'fromDate').value = f.fromDate;
+        this._el(row, 'fromTime').value = f.fromTime;
+        this._el(row, 'untilDate').value = f.untilDate;
+        this._el(row, 'untilTime').value = f.untilTime;
         this._el(row, 'error').innerHTML = '';
         row.stored = e;
         row.orig = this._readFields(row);
@@ -249,50 +243,20 @@ PersonaOooClassic.definePage = function () {
         return false;
     };
 
-    /* Entry values from the fields. An unchanged date keeps its stored string. */
+    /* Entry values from the fields (rules in PersonaOooConfig.entryFromFields). */
     P.prototype._rowValues = function (row) {
-        var f = this._readFields(row);
-        var o = row.orig;
-        var from;
-        var until;
-        if (f.fromDate === o.fromDate && f.fromTime === o.fromTime) {
-            from = row.stored.from || null;
-        } else {
-            from = PersonaOooConfig.zonedToIso(f.fromDate, f.fromTime, this._tz);
-        }
-        if (f.untilDate === o.untilDate && f.untilTime === o.untilTime) {
-            until = row.stored.until || null;
-        } else {
-            until = PersonaOooConfig.zonedToIso(f.untilDate, f.untilTime || '23:59', this._tz);
-        }
-        return {
-            addresses: PersonaOooClassic.addresses(row.identity),
-            enabled: f.enabled,
-            text: f.text,
-            from: from,
-            until: until
-        };
+        return PersonaOooConfig.entryFromFields(this._readFields(row), row.orig, row.stored,
+            PersonaOooClassic.addresses(row.identity), this._tz);
     };
 
-    /* New config: drops entries of deleted personas, updates every persona that has one or is set. */
+    /* New config (rules in PersonaOooConfig.buildConfig). */
     P.prototype._buildConfig = function () {
-        var ids = [];
-        var cfg;
+        var rows = [];
         var i;
-        var row;
-        var v;
         for (i = 0; i < this._rows.length; i++) {
-            ids.push(this._rows[i].id);
+            rows.push({ id: this._rows[i].id, values: this._rowValues(this._rows[i]) });
         }
-        cfg = PersonaOooConfig.removeMissing(this._stored, ids);
-        for (i = 0; i < this._rows.length; i++) {
-            row = this._rows[i];
-            v = this._rowValues(row);
-            if (cfg[row.id] || v.enabled || /\S/.test(v.text) || v.from || v.until) {
-                cfg = PersonaOooConfig.updateEntry(cfg, row.id, v);
-            }
-        }
-        return cfg;
+        return PersonaOooConfig.buildConfig(this._stored, rows);
     };
 
     P.prototype.isDirty = function () {

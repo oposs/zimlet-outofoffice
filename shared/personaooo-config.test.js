@@ -114,3 +114,62 @@ test('isoToZoned round trip', () => {
   assert.deepStrictEqual(C.isoToZoned('2026-12-20T00:00:00+01:00', 'UTC'), { date: '2026-12-19', time: '23:00' });
   assert.deepStrictEqual(C.isoToZoned(null, 'UTC'), { date: '', time: '' });
 });
+
+const SALES = { addresses: ['s@x.y'], enabled: true, text: 'away', from: '2026-12-01T00:00:00+01:00', until: '2027-01-31T23:59:00+01:00', rev: 2 };
+
+test('fieldsFromEntry', () => {
+  assert.deepStrictEqual(C.fieldsFromEntry(SALES, 'UTC'),
+    { enabled: true, text: 'away', fromDate: '2026-11-30', fromTime: '23:00', untilDate: '2027-01-31', untilTime: '22:59' });
+  const empty = { enabled: false, text: '', fromDate: '', fromTime: '', untilDate: '', untilTime: '' };
+  assert.deepStrictEqual(C.fieldsFromEntry(undefined, 'UTC'), empty);
+  assert.deepStrictEqual(C.fieldsFromEntry('junk', 'UTC'), empty);
+});
+
+test('entryFromFields keeps stored strings of unchanged dates', () => {
+  const orig = C.fieldsFromEntry(SALES, 'UTC');
+  const v = C.entryFromFields(Object.assign({}, orig, { text: 'new' }), orig, SALES, ['s@x.y'], 'UTC');
+  assert.deepStrictEqual(v, { addresses: ['s@x.y'], enabled: true, text: 'new', from: SALES.from, until: SALES.until });
+});
+
+test('entryFromFields converts changed dates; until without time is 23:59', () => {
+  const orig = C.fieldsFromEntry(SALES, 'UTC');
+  const f = Object.assign({}, orig, { fromTime: '', untilDate: '2027-02-05', untilTime: '' });
+  const v = C.entryFromFields(f, orig, SALES, [], 'Europe/Zurich');
+  assert.strictEqual(v.from, '2026-11-30T00:00:00+01:00');
+  assert.strictEqual(v.until, '2027-02-05T23:59:00+01:00');
+});
+
+test('entryFromFields with cleared dates and no stored entry', () => {
+  const orig = C.fieldsFromEntry(SALES, 'UTC');
+  const f = Object.assign({}, orig, { fromDate: '', fromTime: '', untilDate: '', untilTime: '' });
+  const v = C.entryFromFields(f, orig, SALES, [], 'UTC');
+  assert.strictEqual(v.from, '');
+  assert.strictEqual(v.until, '');
+  const blank = C.fieldsFromEntry(null, 'UTC');
+  const w = C.entryFromFields(blank, blank, undefined, ['a@b.c'], 'UTC');
+  assert.deepStrictEqual(w, { addresses: ['a@b.c'], enabled: false, text: '', from: null, until: null });
+});
+
+test('buildConfig drops missing personas and writes only set or existing ones', () => {
+  const stored = { sales: SALES, gone: { enabled: true, text: 'x', rev: 1 } };
+  const blank = { addresses: ['i@x.y'], enabled: false, text: ' ', from: null, until: null };
+  const rows = [
+    { id: 'sales', values: { addresses: ['s@x.y'], enabled: false, text: 'away', from: SALES.from, until: SALES.until } },
+    { id: 'info', values: blank },
+    { id: 'new', values: Object.assign({}, blank, { until: '2027-01-01T23:59:00+00:00' }) }
+  ];
+  const cfg = C.buildConfig(stored, rows);
+  assert.deepStrictEqual(Object.keys(cfg).sort(), ['new', 'sales']);
+  assert.strictEqual(cfg.sales.enabled, false);
+  assert.strictEqual(cfg.sales.rev, 3);
+  assert.strictEqual(cfg.sales.from, SALES.from);
+  assert.strictEqual(cfg.new.rev, 1);
+  assert.deepStrictEqual(stored.sales, SALES);
+});
+
+test('buildConfig keeps an unchanged entry as it is', () => {
+  const orig = C.fieldsFromEntry(SALES, 'UTC');
+  const v = C.entryFromFields(orig, orig, SALES, SALES.addresses, 'UTC');
+  const cfg = C.buildConfig({ sales: SALES }, [{ id: 'sales', values: v }]);
+  assert.deepStrictEqual(cfg.sales, SALES);
+});

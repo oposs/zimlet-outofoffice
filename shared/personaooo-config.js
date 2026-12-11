@@ -217,6 +217,78 @@ var PersonaOooConfig = (function () {
         };
     }
 
+    /*
+     * Form fields of a stored entry, in the given time zone:
+     * {enabled, text, fromDate, fromTime, untilDate, untilTime}.
+     */
+    function fieldsFromEntry(entry, tzId) {
+        var e = isObject(entry) ? entry : {};
+        var from = e.from ? isoToZoned(e.from, tzId) : { date: '', time: '' };
+        var until = e.until ? isoToZoned(e.until, tzId) : { date: '', time: '' };
+        return {
+            enabled: !!e.enabled,
+            text: e.text || '',
+            fromDate: from.date,
+            fromTime: from.time,
+            untilDate: until.date,
+            untilTime: until.time
+        };
+    }
+
+    /*
+     * Entry values (for validate and updateEntry) from the edited form fields.
+     * orig are the fields as loaded from stored; a date+time pair that is
+     * unchanged keeps the stored string, so another client's offset survives.
+     * An until date without a time lasts until 23:59.
+     */
+    function entryFromFields(fields, orig, stored, addresses, tzId) {
+        var s = isObject(stored) ? stored : {};
+        var o = orig || {};
+        var from;
+        var until;
+        if (fields.fromDate === o.fromDate && fields.fromTime === o.fromTime) {
+            from = s.from || null;
+        } else {
+            from = zonedToIso(fields.fromDate, fields.fromTime, tzId);
+        }
+        if (fields.untilDate === o.untilDate && fields.untilTime === o.untilTime) {
+            until = s.until || null;
+        } else {
+            until = zonedToIso(fields.untilDate, fields.untilTime || '23:59', tzId);
+        }
+        return {
+            addresses: addresses || [],
+            enabled: !!fields.enabled,
+            text: fields.text || '',
+            from: from,
+            until: until
+        };
+    }
+
+    /*
+     * New config from the stored one and the current personas
+     * ([{id, values}], values as from entryFromFields): drops entries of
+     * personas that no longer exist and updates every persona that has an
+     * entry or any value set.
+     */
+    function buildConfig(stored, rows) {
+        var ids = [];
+        var cfg;
+        var i;
+        var v;
+        for (i = 0; i < rows.length; i++) {
+            ids.push(rows[i].id);
+        }
+        cfg = removeMissing(isObject(stored) ? stored : {}, ids);
+        for (i = 0; i < rows.length; i++) {
+            v = rows[i].values;
+            if (cfg[rows[i].id] || v.enabled || /\S/.test(v.text) || v.from || v.until) {
+                cfg = updateEntry(cfg, rows[i].id, v);
+            }
+        }
+        return cfg;
+    }
+
     return {
         ZIMLET: ZIMLET,
         PROP: PROP,
@@ -227,7 +299,10 @@ var PersonaOooConfig = (function () {
         identityAddresses: identityAddresses,
         validate: validate,
         zonedToIso: zonedToIso,
-        isoToZoned: isoToZoned
+        isoToZoned: isoToZoned,
+        fieldsFromEntry: fieldsFromEntry,
+        entryFromFields: entryFromFields,
+        buildConfig: buildConfig
     };
 }());
 
