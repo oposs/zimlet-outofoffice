@@ -20,7 +20,7 @@ case "${1:-}" in
     *) exit 0 ;;
 esac
 
-DOC=/usr/share/doc/personaooo-zimbra/INSTALL.md
+DOC=/usr/share/doc/oposs-personaooo-zimbra/INSTALL.md
 ATTR=zimbraAdminSieveScriptBefore
 ZIMLETS="ch_oetiker_personaooo ch-oetiker-personaooo"
 
@@ -36,16 +36,16 @@ undeploy_zimlets() {
     for name in $ZIMLETS; do
         printf '%s\n' "$in_ldap" | grep -qx "$name" || continue
         if su - zimbra -c "zmzimletctl undeploy $name" >/dev/null 2>&1; then
-            echo "personaooo-zimbra: zimlet $name undeployed."
+            echo "oposs-personaooo-zimbra: zimlet $name undeployed."
         else
-            echo "personaooo-zimbra: could not undeploy zimlet $name; run: su - zimbra -c 'zmzimletctl undeploy $name'" >&2
+            echo "oposs-personaooo-zimbra: could not undeploy zimlet $name; run: su - zimbra -c 'zmzimletctl undeploy $name'" >&2
         fi
     done
 }
 
 if [ "${PERSONAOOO_FORCE_REMOVE:-}" = 1 ]; then
     cat >&2 <<MSG
-personaooo-zimbra: WARNING: PERSONAOOO_FORCE_REMOVE=1, removing without checking
+oposs-personaooo-zimbra: WARNING: PERSONAOOO_FORCE_REMOVE=1, removing without checking
 $ATTR. If 'personaooo;' is still set on a COS, domain or account, those
 users' filter rules are skipped after the next mailboxd restart.
 See section Uninstall in $DOC
@@ -56,7 +56,7 @@ fi
 
 # No Zimbra on this host: no mailboxd can load the extension, nothing to protect.
 if ! have_zimbra; then
-    echo "personaooo-zimbra: no Zimbra installation found, removing without hook check." >&2
+    echo "oposs-personaooo-zimbra: no Zimbra installation found, removing without hook check." >&2
     exit 0
 fi
 
@@ -73,7 +73,7 @@ RC=$?
 
 if [ "$RC" -ne 0 ]; then
     cat >&2 <<MSG
-personaooo-zimbra: removal refused: could not check $ATTR
+oposs-personaooo-zimbra: removal refused: could not check $ATTR
 (LDAP search failed, exit $RC):
 $OUT
 
@@ -89,7 +89,7 @@ fi
 FOUND="$(printf '%s\n' "$OUT" | sed -n 's/^dn:: */(base64) /p; s/^dn: *//p')"
 if [ -n "$FOUND" ]; then
     cat >&2 <<MSG
-personaooo-zimbra: removal refused: 'personaooo' is still set in $ATTR of:
+oposs-personaooo-zimbra: removal refused: 'personaooo' is still set in $ATTR of:
 $(printf '%s\n' "$FOUND" | sed 's/^/  /')
 
 Remove the hook line from each of them and restart mailboxd first, then

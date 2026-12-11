@@ -19,7 +19,7 @@ Developed and tested on Zimbra 10.1.21 Network Edition.
 ## Install
 
 On every mailbox server, add the oposs package repository and install
-`personaooo-zimbra`.
+`oposs-personaooo-zimbra`.
 
 Debian and Ubuntu:
 
@@ -27,23 +27,24 @@ Debian and Ubuntu:
 sudo install -d -m 0755 /etc/apt/keyrings
 sudo curl -fsSL -o /etc/apt/keyrings/gitea-oposs.asc https://gitea.oetiker.ch/api/packages/oposs/debian/repository.key
 echo "deb [signed-by=/etc/apt/keyrings/gitea-oposs.asc] https://gitea.oetiker.ch/api/packages/oposs/debian stable main" | sudo tee /etc/apt/sources.list.d/oposs.list
-sudo apt update && sudo apt install personaooo-zimbra
+sudo apt update && sudo apt install oposs-personaooo-zimbra
 ```
 
 RHEL, Rocky and Alma, with dnf4 and dnf5 alike:
 
 ```sh
 sudo curl -fsSL -o /etc/yum.repos.d/oposs.repo https://gitea.oetiker.ch/api/packages/oposs/rpm.repo
-sudo dnf install personaooo-zimbra
+sudo dnf install oposs-personaooo-zimbra
 ```
 
 The .deb and .rpm are also on the
 [releases page](https://github.com/oposs/zimlet-outofoffice/releases/latest).
-Then, as root, restart mailboxd and deploy both zimlets:
+The package deploys both zimlets, enabled in no COS. Then, as root, restart
+mailboxd and enable the zimlets for each COS that gets the admin hook:
 
 ```sh
 su - zimbra -c 'zmmailboxdctl restart'
-for z in /usr/share/personaooo-zimbra/*.zip; do su - zimbra -c "zmzimletctl deploy $z"; done
+su - zimbra -c 'zmprov mc <cos> +zimbraZimletAvailableZimlets +ch_oetiker_personaooo +zimbraZimletAvailableZimlets +ch-oetiker-personaooo'
 su - zimbra -c 'zmprov fc zimlet && zmprov fc cos && zmprov fc account'
 ```
 
@@ -67,9 +68,9 @@ multi-server installations, upgrades and removal.
 - `shared/personaooo-config.js`: configuration module used by both zimlets.
   The settings are stored as JSON in the zimlet user property
   `ch_oetiker_personaooo:config`.
-- `packaging/`: the `personaooo-zimbra` .deb and .rpm (nfpm), with the JAR,
-  both zimlet zips and the docs. Removal is refused while the admin hook is
-  still set.
+- `packaging/`: the `oposs-personaooo-zimbra` .deb and .rpm (nfpm), with the
+  JAR, both zimlet zips and the docs. Removal is refused while the admin hook
+  is still set.
 - `devenv/`: Zimbra 10.1 development container (podman).
 
 ## Build

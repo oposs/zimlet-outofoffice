@@ -42,7 +42,7 @@ flowchart TB
 | Shared config module | `shared/personaooo-config.js` (ES3) | Reads, updates and validates the stored JSON; converts dates between the user's time zone and ISO |
 | Classic UI zimlet | `zimlet-classic/` | Preferences section for the Classic web client |
 | Modern UI zimlet | `zimlet-modern/` | Dialog in the gear menu of the Modern web client |
-| Package | `packaging/` (nfpm) | `personaooo-zimbra` .deb and .rpm: the JAR plus both zimlet zips |
+| Package | `packaging/` (nfpm) | `oposs-personaooo-zimbra` .deb and .rpm: the JAR plus both zimlet zips |
 | Dev container | `devenv/` | Local Zimbra 10.1 in podman for testing |
 
 The `core` module holds all decisions as plain, unit-tested Java
@@ -204,7 +204,7 @@ Tested in a local Zimbra 10.1.21 Network Edition container.
 | Activation | The extension registers the sieve command `personaooo`; the admin enables it with the line `personaooo;` in `zimbraAdminSieveScriptBefore`. | No LDAP schema, no database, no own SOAP API. |
 | Plus address as sender | Zimbra replaces a From address that is not allowed with the primary address. | Plus addresses must be listed in `zimbraAllowFromAddress`; Zimbra's anti-spoofing stays on. |
 | Missing JAR | If the admin line is set but the JAR is missing, mail is still delivered, but all of the user's own filter rules are skipped. | Remove the admin line before removing the JAR; the package refuses removal while the line is set anywhere. On several mailbox servers, load the JAR on all of them before setting the line. |
-| Package name | Zimbra's installer removes every `zimbra-*` package on upgrade. | The package is named `personaooo-zimbra`. |
+| Package name | Zimbra's installer removes every `zimbra-*` package on upgrade. | The package is named `oposs-personaooo-zimbra`. |
 | Two clients | A zimlet package serves either Classic or Modern, never both. | Two zimlets writing the same property. |
 | Classic JavaScript | Zimbra compiles Classic zimlets with a tool that only accepts ES3; one syntax error breaks all zimlets of the account. | Classic code and the shared module are ES3, checked with Zimbra's own yuicompressor. |
 | Concurrent mail | Two messages from the same sender to the same persona at the same moment can both get a reply. | Accepted; Zimbra's own out-of-office has the same gap. |
@@ -213,7 +213,7 @@ Tested in a local Zimbra 10.1.21 Network Edition container.
 
 Details and copy-paste commands are in [INSTALL.md](INSTALL.md).
 
-1. Install the package `personaooo-zimbra` and restart mailboxd
+1. Install the package `oposs-personaooo-zimbra` and restart mailboxd
    (`zmmailboxdctl restart`). The package deploys both zimlets; on a first
    install it enables them in no COS.
 2. Enable both zimlets in `zimbraZimletAvailableZimlets` of the COS and

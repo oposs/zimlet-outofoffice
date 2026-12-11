@@ -1,5 +1,9 @@
 # Per-Persona Out-of-Office Implementation Plan
 
+> Superseded by [docs/DESIGN.md](../../DESIGN.md), which describes the design
+> as built. This file is kept as the original plan; package and directory
+> names are updated to the current ones.
+
 **Goal:** Users of Zimbra 10 configure a separate out-of-office reply per persona in the Classic and Modern UI; a small server extension sends it from the persona's address, once per sender per cache period.
 
 **Architecture:** A Java server extension registers one sieve action `personaooo`, called from `zimbraAdminSieveScriptBefore` (set manually per COS). It reads the configuration from the user's Zimlet properties, keeps dedup state in mailbox metadata, and sends the reply. All decision logic lives in a Zimbra-free `core` module with unit tests; a thin `extension` module binds it to Zimbra. Two UI zimlets (Classic, Modern) share one JS config module and write the same Zimlet property.
@@ -13,7 +17,7 @@
 - Target Zimbra Collaboration 10.1.x Network Edition.
 - No Zimbra files patched, no database tables, no LDAP schema changes. The package never edits LDAP.
 - Mail delivery must never depend on the extension: the action catches every exception, logs it via `ZimbraLog.filter`, and returns.
-- Extension directory: `/opt/zimbra/lib/ext/personaooo/personaooo.jar`; extension name and sieve command name: `personaooo`.
+- Extension directory: `/opt/zimbra/lib/ext/oposs-personaooo/personaooo.jar`; extension name and sieve command name: `personaooo`.
 - Admin hook (manual, documented): `zmprov mc <cos> zimbraAdminSieveScriptBefore 'personaooo;'` (exact `require` line fixed by Task 2).
 - Shared Zimlet property: zimlet name `ch_oetiker_personaooo`, property name `config`, value = JSON object keyed by identity id: `{ "<identityId>": { "addresses": ["..."], "enabled": true, "text": "...", "from": "<ISO8601 with offset>|null", "until": "<ISO8601 with offset>|null", "rev": <int> } }`. Unknown fields are preserved by every writer.
 - Default identity (`DEFAULT`, the primary address) is never offered as a persona.
@@ -95,7 +99,7 @@ docs/spike-findings.md             results of Task 2
 First build the dev container: `devenv/` with a `Containerfile` (Ubuntu 22.04, systemd as PID 1 via `podman run --systemd=always`, hostname `zimbra-dev.local`, local DNS via `/etc/hosts` + dnsmasq MX), and `devenv/setup.sh` that runs the installer non-interactively with the license (`install.sh -l ZCSLicense.xml` plus a `zmsetup` config file), then `apt` upgrades Zimbra to 10.1.16 from the public repo. `podman run --cpus=4 --memory=8g`; ports 8443 (web) and 25/7071 published on localhost only. `devenv/README.md` lists start/stop/reset and the admin + test-user passwords (dev only). Test mail is injected with `swaks` inside the container. Blocked until the user has put the license file in place. Output is `docs/spike-findings.md` with one section per item, each stating the observed result and the command used. If a result contradicts the plan, stop and report before Task 3.
 
 - [ ] **Step 0:** Build and start the container, verify `zmcontrol status` all running and web login at https://localhost:8443 works. Commit `devenv/`.
-- [ ] **Step 1:** Install probe JAR to `/opt/zimbra/lib/ext/personaooo/`, `zmmailboxdctl restart`, check `mailbox.log` for the extension init line.
+- [ ] **Step 1:** Install probe JAR to `/opt/zimbra/lib/ext/oposs-personaooo/`, `zmmailboxdctl restart`, check `mailbox.log` for the extension init line.
 - [ ] **Step 2:** Set `zimbraAdminSieveScriptBefore` on a test account. Determine the minimal working script (`personaooo;` alone, or with `require "personaooo";` given `zimbraSieveRequireControlEnabled`). Record it; it replaces the placeholder in Global Constraints and INSTALL.md.
 - [ ] **Step 3:** Send mail to the account's address, an alias, and `<local>+test@<domain>`. Record what the probe logs as envelope recipient for each (is the `+test` extension preserved?).
 - [ ] **Step 4:** Confirm `setConfig` works during LMTP delivery (counter increments, no lock errors).
@@ -189,7 +193,7 @@ Action flow: config → match → skip rules → dedup (`mbox.getConfig(octxt, "
 
 **Files:** Create `packaging/nfpm.yaml`, `packaging/build-packages.sh`, `docs/INSTALL.md`
 
-- [ ] **Step 1:** `nfpm.yaml`: package `zimbra-personaooo`, version from `git describe --tags --always`, installs `personaooo.jar` to `/opt/zimbra/lib/ext/personaooo/` owned `zimbra:zimbra`, also ships both zimlet zips to `/usr/share/zimbra-personaooo/`. postinstall only prints the restart and `zmzimletctl deploy` commands; no LDAP, no service restart. Builds `deb` and `rpm`.
+- [ ] **Step 1:** `nfpm.yaml`: package `oposs-personaooo-zimbra`, version from `git describe --tags --always`, installs `personaooo.jar` to `/opt/zimbra/lib/ext/oposs-personaooo/` owned `zimbra:zimbra`, also ships both zimlet zips to `/usr/share/oposs-personaooo-zimbra/`. postinstall only prints the restart and `zmzimletctl deploy` commands; no LDAP, no service restart. Builds `deb` and `rpm`.
 - [ ] **Step 2:** `build-packages.sh` runs `goreleaser/nfpm` in podman with `--cpus=4`. Run it. Expected: one `.deb` and one `.rpm` in `dist/`; `dpkg-deb -c` lists the JAR path.
 - [ ] **Step 3:** `INSTALL.md`: install package, `zmmailboxdctl restart`, deploy zimlets, the admin hook command from Task 2, how to verify (log line), upgrade procedure (based on Task 2 Step 5/7 findings), uninstall (remove admin hook first if Task 2 Step 5 showed delivery impact).
 - [ ] **Step 4:** Commit `build: deb/rpm packaging and install docs`.

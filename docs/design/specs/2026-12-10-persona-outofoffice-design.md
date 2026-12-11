@@ -1,5 +1,9 @@
 # Per-persona out-of-office replies for Zimbra (Classic and Modern UI)
 
+> Superseded by [docs/DESIGN.md](../../DESIGN.md), which describes the design
+> as built. This file is kept as the original specification; package and directory
+> names are updated to the current ones.
+
 Date: 2026-12-10
 Target: Zimbra Collaboration 10.1.x Network Edition
 

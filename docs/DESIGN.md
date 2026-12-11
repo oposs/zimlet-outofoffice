@@ -201,8 +201,9 @@ the gear menu was its documented fallback.
 
 ## Packaging and upgrades
 
-- The package is called `personaooo-zimbra`: Zimbra's installer removes every
-  package named `zimbra-*` on upgrade.
+- The package is called `oposs-personaooo-zimbra`: Zimbra's installer removes
+  every package named `zimbra-*` on upgrade, and the `oposs-` prefix matches
+  the extension directory.
 - The JAR lives in its own directory `/opt/zimbra/lib/ext/oposs-personaooo/`.
   That directory belongs to no Zimbra package and survives Zimbra upgrades
   and patches; only a full uninstall with data removal deletes it (Step 7).

@@ -13,8 +13,8 @@
 # Changes no admin hook and restarts no service.
 case "${1:-}" in abort-*) exit 0 ;; esac
 
-DIR=/usr/share/personaooo-zimbra
-DOC=/usr/share/doc/personaooo-zimbra/INSTALL.md
+DIR=/usr/share/oposs-personaooo-zimbra
+DOC=/usr/share/doc/oposs-personaooo-zimbra/INSTALL.md
 ZIMLETS="ch_oetiker_personaooo ch-oetiker-personaooo"
 
 # The manual steps end in the same state as the automatic path: deployed,
@@ -45,7 +45,7 @@ every mailbox server before setting the admin hook on a COS or domain.
 MSG
 }
 
-echo "personaooo-zimbra installed."
+echo "oposs-personaooo-zimbra installed."
 
 if [ ! -x /opt/zimbra/bin/zmzimletctl ] || ! id zimbra >/dev/null 2>&1; then
     echo "No Zimbra installation found; zimlets not deployed."
