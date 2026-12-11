@@ -23,7 +23,7 @@ if [ "${PERSONAOOO_FORCE_REMOVE:-}" = 1 ]; then
 personaooo-zimbra: WARNING: PERSONAOOO_FORCE_REMOVE=1, removing without checking
 $ATTR. If 'personaooo;' is still set on a COS, domain or account, those
 users' filter rules are skipped after the next mailboxd restart.
-See $DOC, section Uninstall.
+See section Uninstall in $DOC
 MSG
     exit 0
 fi
@@ -54,7 +54,8 @@ $OUT
 The hook may still be set; removing the JAR would then skip users' filter
 rules. Start Zimbra (LDAP) and retry, or, if you are sure that no COS, domain
 or account has 'personaooo;' in $ATTR, run the removal with
-PERSONAOOO_FORCE_REMOVE=1 in the environment. See $DOC, section Uninstall.
+PERSONAOOO_FORCE_REMOVE=1 in the environment. See section Uninstall in
+$DOC
 MSG
     exit 1
 fi
@@ -65,9 +66,10 @@ if [ -n "$FOUND" ]; then
 personaooo-zimbra: removal refused: 'personaooo' is still set in $ATTR of:
 $(printf '%s\n' "$FOUND" | sed 's/^/  /')
 
-Remove the hook line from each of them and restart mailboxd first (see
-$DOC, section Uninstall, steps 1-3), then remove the package. To remove it
-anyway, set PERSONAOOO_FORCE_REMOVE=1 in the environment.
+Remove the hook line from each of them and restart mailboxd first, then
+remove the package. See section Uninstall, steps 1-3, in
+$DOC
+To remove it anyway, set PERSONAOOO_FORCE_REMOVE=1 in the environment.
 MSG
     exit 1
 fi

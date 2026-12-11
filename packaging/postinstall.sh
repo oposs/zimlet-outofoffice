@@ -1,5 +1,7 @@
 #!/bin/sh
 # Prints the manual steps only: no LDAP changes, no service restart.
+# Silent when dpkg calls it after a refused removal (abort-remove).
+case "${1:-}" in abort-*) exit 0 ;; esac
 cat <<MSG
 personaooo-zimbra installed.
 

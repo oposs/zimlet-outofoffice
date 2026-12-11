@@ -242,7 +242,9 @@ mailbox server, then steps 4 and 5 (step 5 on every mailbox server).
    searched (Zimbra stopped): start Zimbra and retry. The check only reads
    LDAP. If you are sure the hook is gone everywhere, override with
    `PERSONAOOO_FORCE_REMOVE=1 dpkg -r personaooo-zimbra` (with sudo:
-   `sudo env PERSONAOOO_FORCE_REMOVE=1 dpkg -r ...`).
+   `sudo env PERSONAOOO_FORCE_REMOVE=1 dpkg -r ...`). After a refused
+   `dpkg -r` the package stays installed and in use; `dpkg -l` shows it as
+   `ri` until the removal succeeds.
 
 The user settings (zimlet property `ch_oetiker_personaooo:config` in
 `zimbraZimletUserProperties`) and the "already replied" state in the
