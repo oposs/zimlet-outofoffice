@@ -16,7 +16,7 @@ class ReplyBuilderTest {
     private static MimeMessage build(String subject, String id, String refs, String text)
             throws Exception {
         return ReplyBuilder.build(SESSION, new InternetAddress("persona@example.org", "Persona"),
-                new InternetAddress("sender@example.org"), subject, id, refs, text, "Re:");
+                null, new InternetAddress("sender@example.org"), subject, id, refs, text, "Re:");
     }
 
     @Test
@@ -73,25 +73,47 @@ class ReplyBuilderTest {
     }
 
     @Test
-    void replyTargetPrefersReplyTo() {
-        assertEquals("r@x.org", ReplyBuilder.replyTarget("r@x.org", "f@x.org", "e@x.org").getAddress());
+    void noReplyToByDefault() throws Exception {
+        assertNull(build("Hi", null, null, "x").getHeader("Reply-To"));
     }
 
     @Test
-    void replyTargetFirstOfSeveral() {
-        assertEquals("a@x.org",
-                ReplyBuilder.replyTarget("A <a@x.org>, b@x.org", null, null).getAddress());
+    void replyToSetWhenGiven() throws Exception {
+        InternetAddress rt = ReplyBuilder.replyTo(true, "desk@example.org", "Service Desk");
+        MimeMessage m = ReplyBuilder.build(SESSION, new InternetAddress("persona@example.org"), rt,
+                new InternetAddress("sender@example.org"), "Hi", null, null, "x", "Re:");
+        m.saveChanges();
+        InternetAddress got = (InternetAddress) m.getReplyTo()[0];
+        assertEquals(1, m.getHeader("Reply-To").length);
+        assertEquals("desk@example.org", got.getAddress());
+        assertEquals("Service Desk", got.getPersonal());
     }
 
     @Test
-    void replyTargetFallsBack() {
-        assertEquals("f@x.org", ReplyBuilder.replyTarget(null, "f@x.org", "e@x.org").getAddress());
-        assertEquals("e@x.org", ReplyBuilder.replyTarget(" ", null, "e@x.org").getAddress());
+    void replyToOnlyWhenEnabledAndSet() {
+        assertNull(ReplyBuilder.replyTo(false, "desk@example.org", "Desk"));
+        assertNull(ReplyBuilder.replyTo(true, null, "Desk"));
+        assertNull(ReplyBuilder.replyTo(true, " ", "Desk"));
+        InternetAddress a = ReplyBuilder.replyTo(true, "desk@example.org", " ");
+        assertEquals("desk@example.org", a.getAddress());
+        assertNull(a.getPersonal());
     }
 
     @Test
-    void replyTargetNullWhenUnparsable() {
-        assertNull(ReplyBuilder.replyTarget("<<bad", null, "@@"));
-        assertNull(ReplyBuilder.replyTarget(null, null, null));
+    void toIsEnvelopeSender() throws Exception {
+        assertEquals("bounce@x.org", ReplyBuilder.envelopeTarget("bounce@x.org").getAddress());
+        assertEquals("bounce@x.org", ReplyBuilder.envelopeTarget(" <bounce@x.org> ").getAddress());
+        MimeMessage m = ReplyBuilder.build(SESSION, new InternetAddress("persona@example.org"), null,
+                ReplyBuilder.envelopeTarget("<bounce@x.org>"), "Hi", null, null, "x", "Re:");
+        assertEquals("bounce@x.org", m.getHeader("To", null));
+    }
+
+    @Test
+    void envelopeTargetNullWhenEmptyOrInvalid() {
+        assertNull(ReplyBuilder.envelopeTarget(null));
+        assertNull(ReplyBuilder.envelopeTarget(""));
+        assertNull(ReplyBuilder.envelopeTarget("<>"));
+        assertNull(ReplyBuilder.envelopeTarget("a@x.org, b@x.org"));
+        assertNull(ReplyBuilder.envelopeTarget("<<bad"));
     }
 }

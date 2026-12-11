@@ -95,7 +95,20 @@ public class PersonaOooAction extends AbstractActionCommand {
             return;
         }
 
-        String sender = facts.envelopeSender();
+        // Zimbra's "not direct" rule: one of the account's addresses must be in the headers.
+        if (!ZimbraFacts.isDirectRecipient(account, adapter.getMimeMessage())) {
+            skip("not direct persona=" + persona.identityId());
+            return;
+        }
+
+        // The reply goes to the envelope sender, the same address the skip rules checked and
+        // the dedup key uses, as in Zimbra's own reply.
+        InternetAddress to = ReplyBuilder.envelopeTarget(facts.envelopeSender());
+        if (to == null) {
+            skip("envelope sender invalid persona=" + persona.identityId());
+            return;
+        }
+        String sender = to.getAddress();
         Duration cache = ZimbraFacts.cacheDuration(account);
         OperationContext octxt = new OperationContext(mbox);
         if (loadDedup(mbox, octxt).alreadySent(persona.identityId(), persona.rev(), sender, now, cache)) {
@@ -104,12 +117,6 @@ public class PersonaOooAction extends AbstractActionCommand {
         }
 
         MimeMessage original = adapter.getMimeMessage();
-        InternetAddress to = ReplyBuilder.replyTarget(
-                original.getHeader("Reply-To", ","), original.getHeader("From", ","), sender);
-        if (to == null) {
-            skip("no reply target");
-            return;
-        }
         Identity identity = identities.get(persona.identityId());
         String fromAddress = identity.getAttr(Provisioning.A_zimbraPrefFromAddress);
         if (fromAddress == null || fromAddress.trim().isEmpty()) {
@@ -118,8 +125,12 @@ public class PersonaOooAction extends AbstractActionCommand {
         }
         InternetAddress from = new InternetAddress(fromAddress,
                 identity.getAttr(Provisioning.A_zimbraPrefFromDisplay), "UTF-8");
+        InternetAddress replyTo = ReplyBuilder.replyTo(
+                identity.getBooleanAttr(Provisioning.A_zimbraPrefReplyToEnabled, false),
+                identity.getAttr(Provisioning.A_zimbraPrefReplyToAddress),
+                identity.getAttr(Provisioning.A_zimbraPrefReplyToDisplay));
         String prefix = ZimbraFacts.replySubjectPrefix(account);
-        MimeMessage reply = ReplyBuilder.build(JMSession.getSmtpSession(account), from, to,
+        MimeMessage reply = ReplyBuilder.build(JMSession.getSmtpSession(account), from, replyTo, to,
                 Mime.getSubject(original), original.getMessageID(),
                 original.getHeader("References", " "), persona.text(), prefix);
 

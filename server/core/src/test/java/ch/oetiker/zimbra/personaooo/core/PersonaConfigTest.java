@@ -84,4 +84,13 @@ class PersonaConfigTest {
         String json = "{\"id1\":{\"addresses\":[\"a@x.ch\"],\"enabled\":true,\"text\":\"t\"}}";
         assertEquals(0L, PersonaConfig.parse(json).get("id1").rev());
     }
+
+    @Test
+    void enabledEntryWithBlankTextSkipped() {
+        String json = "{\"a\":{\"addresses\":[\"a@x.ch\"],\"enabled\":true,\"text\":\"  \\n \"},"
+                + "\"b\":{\"addresses\":[\"b@x.ch\"],\"enabled\":true,\"text\":\"\"},"
+                + "\"c\":{\"addresses\":[\"c@x.ch\"],\"enabled\":false,\"text\":\"\"}}";
+        Map<String, PersonaEntry> m = PersonaConfig.parse(json);
+        assertEquals(List.of("c"), List.copyOf(m.keySet()));
+    }
 }

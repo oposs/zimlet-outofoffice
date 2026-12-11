@@ -1,5 +1,6 @@
 package ch.oetiker.zimbra.personaooo.core;
 
+import java.io.UnsupportedEncodingException;
 import java.util.Locale;
 import javax.mail.MessagingException;
 import javax.mail.Session;
@@ -14,14 +15,18 @@ public final class ReplyBuilder {
     }
 
     /**
-     * Builds the reply: From is the persona, To the original sender, marked as an
-     * automatic bulk reply so other auto-responders stay quiet.
+     * Builds the reply: From is the persona, To the envelope sender, Reply-To the persona's
+     * Reply-To when set (may be null), marked as an automatic bulk reply so other
+     * auto-responders stay quiet.
      */
-    public static MimeMessage build(Session session, InternetAddress from, InternetAddress to,
-            String originalSubject, String originalMessageId, String originalReferences,
-            String text, String subjectPrefix) throws MessagingException {
+    public static MimeMessage build(Session session, InternetAddress from, InternetAddress replyTo,
+            InternetAddress to, String originalSubject, String originalMessageId,
+            String originalReferences, String text, String subjectPrefix) throws MessagingException {
         MimeMessage msg = new MimeMessage(session);
         msg.setFrom(from);
+        if (replyTo != null) {
+            msg.setReplyTo(new InternetAddress[] {replyTo});
+        }
         msg.setRecipient(MimeMessage.RecipientType.TO, to);
         msg.setSubject(prefixed(originalSubject, subjectPrefix), "UTF-8");
         msg.setText(text, "UTF-8");
@@ -40,27 +45,43 @@ public final class ReplyBuilder {
         return msg;
     }
 
-    /** First address of Reply-To, else From, else the envelope sender; null if none parses. */
-    public static InternetAddress replyTarget(String replyToHeader, String fromHeader,
-            String envelopeSender) {
-        for (String candidate : new String[] {replyToHeader, fromHeader, envelopeSender}) {
-            InternetAddress first = firstAddress(candidate);
-            if (first != null) {
-                return first;
-            }
+    /**
+     * The reply goes to the envelope sender, as in Zimbra's own reply (Notification) and RFC 3834:
+     * the address the skip rules and the dedup key look at. Null when it is empty or does not
+     * parse strictly as one address.
+     */
+    public static InternetAddress envelopeTarget(String envelopeSender) {
+        if (envelopeSender == null) {
+            return null;
         }
-        return null;
-    }
-
-    private static InternetAddress firstAddress(String header) {
-        if (header == null || header.trim().isEmpty()) {
+        String s = envelopeSender.trim();
+        if (s.startsWith("<") && s.endsWith(">")) {
+            s = s.substring(1, s.length() - 1).trim();
+        }
+        if (s.isEmpty()) {
             return null;
         }
         try {
-            InternetAddress[] parsed = InternetAddress.parseHeader(header, true);
-            return parsed.length > 0 ? parsed[0] : null;
+            return new InternetAddress(s, true);
         } catch (AddressException e) {
             return null;
+        }
+    }
+
+    /**
+     * The Reply-To of the persona identity, built as Zimbra's {@code AccountUtil.getReplyToAddress}
+     * does for the account: only when enabled and an address is set. Null otherwise.
+     */
+    public static InternetAddress replyTo(boolean enabled, String address, String display) {
+        if (!enabled || address == null || address.trim().isEmpty()) {
+            return null;
+        }
+        try {
+            return new InternetAddress(address.trim(), blankToNull(display), "UTF-8");
+        } catch (UnsupportedEncodingException e) {
+            InternetAddress a = new InternetAddress();
+            a.setAddress(address.trim());
+            return a;
         }
     }
 

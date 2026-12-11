@@ -1,5 +1,6 @@
 package ch.oetiker.zimbra.personaooo;
 
+import ch.oetiker.zimbra.personaooo.core.DirectRecipient;
 import ch.oetiker.zimbra.personaooo.core.MessageFacts;
 import ch.oetiker.zimbra.personaooo.core.RecipientCandidates;
 import com.zimbra.common.util.L10nUtil;
@@ -8,8 +9,10 @@ import com.zimbra.cs.account.Account;
 import com.zimbra.cs.account.Identity;
 import com.zimbra.cs.account.Provisioning;
 import com.zimbra.cs.filter.ZimbraMailAdapter;
+import com.zimbra.cs.util.AccountUtil;
 import java.lang.reflect.Method;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -17,7 +20,9 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import javax.mail.Address;
 import javax.mail.MessagingException;
+import javax.mail.internet.InternetAddress;
 import javax.mail.internet.MimeMessage;
 
 /** Reads what the action needs from Zimbra's account, config and the message being filtered. */
@@ -26,6 +31,7 @@ final class ZimbraFacts {
     static final String ZIMLET = "ch_oetiker_personaooo";
     static final String CONFIG_PROPERTY = "config";
     private static final String DEFAULT_IDENTITY = "DEFAULT";
+    private static final String PREF_OOO_DIRECT_ADDRESS = "zimbraPrefOutOfOfficeDirectAddress";
     private static final long DEFAULT_CACHE_MILLIS = 7L * 24 * 60 * 60 * 1000;
 
     private ZimbraFacts() {
@@ -50,6 +56,31 @@ final class ZimbraFacts {
             own.add(a.toLowerCase(Locale.ROOT));
         }
         return new MessageFacts(sender, name -> headerValues(mm, name), mm.getContentType(), own);
+    }
+
+    /**
+     * Zimbra's direct-recipient check as Notification calls it: the header recipients
+     * ({@code getAllRecipients}: To, Cc, Bcc), matched with Zimbra's own AccountAddressMatcher
+     * (primary, canonical, aliases, zimbraAllowFromAddress, alias domains) and against
+     * {@code zimbraPrefOutOfOfficeDirectAddress}, first 10 recipients only.
+     */
+    static boolean isDirectRecipient(Account account, MimeMessage mm) throws Exception {
+        Address[] all = mm.getAllRecipients();
+        List<String> rcpts = new ArrayList<>();
+        if (all != null) {
+            for (Address a : all) {
+                rcpts.add(a instanceof InternetAddress ? ((InternetAddress) a).getAddress() : null);
+            }
+        }
+        AccountUtil.AccountAddressMatcher matcher = new AccountUtil.AccountAddressMatcher(account);
+        String[] direct = account.getMultiAttr(PREF_OOO_DIRECT_ADDRESS);
+        return DirectRecipient.isDirect(rcpts, addr -> {
+            try {
+                return matcher.matches(addr);
+            } catch (com.zimbra.common.service.ServiceException e) {
+                throw new IllegalStateException(e);
+            }
+        }, direct == null ? null : Arrays.asList(direct), DirectRecipient.LIMIT);
     }
 
     /** All identities of the account except the default one, keyed by identity id. */

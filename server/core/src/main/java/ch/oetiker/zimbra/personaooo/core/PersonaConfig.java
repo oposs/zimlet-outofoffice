@@ -19,7 +19,7 @@ public final class PersonaConfig {
 
     /**
      * Parses the configuration keyed by identity id. Never throws: invalid or empty input
-     * yields an empty map, and entries that are incomplete or malformed are skipped.
+     * yields an empty map, and entries that are incomplete or malformed, or enabled with a blank text, are skipped.
      */
     public static Map<String, PersonaEntry> parse(String json) {
         Map<String, PersonaEntry> result = new LinkedHashMap<>();
@@ -56,6 +56,12 @@ public final class PersonaConfig {
         if (arr == null || !o.has("text") || o.isNull("text")) {
             return null;
         }
+        boolean enabled = o.optBoolean("enabled", false);
+        String text = o.getString("text");
+        if (enabled && text.trim().isEmpty()) {
+            // Both UIs refuse this; never send an empty reply if the property was written otherwise.
+            return null;
+        }
         List<String> addresses = new ArrayList<>();
         for (int i = 0; i < arr.length(); i++) {
             addresses.add(arr.getString(i).trim().toLowerCase(Locale.ROOT));
@@ -63,8 +69,8 @@ public final class PersonaConfig {
         return new PersonaEntry(
                 id,
                 List.copyOf(addresses),
-                o.optBoolean("enabled", false),
-                o.getString("text"),
+                enabled,
+                text,
                 parseInstant(o, "from"),
                 parseInstant(o, "until"),
                 o.optLong("rev", 0L));
