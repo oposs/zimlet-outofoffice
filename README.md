@@ -90,6 +90,8 @@ The build host needs podman and zip.
   uninstall.
 - [docs/HOW-IT-WORKS.md](docs/HOW-IT-WORKS.md): overview of the design, the
   reply rules and the user settings.
+- [docs/DESIGN.md](docs/DESIGN.md): why it is built this way on Zimbra, and
+  the alternatives that were rejected.
 - [docs/spike-findings.md](docs/spike-findings.md): test results on Zimbra
   10.1.21.
 - [devenv/README.md](devenv/README.md): the development container.
