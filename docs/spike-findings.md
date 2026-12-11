@@ -14,7 +14,7 @@ podman exec zimbra-dev swaks --server 127.0.0.1 --from user2@zimbra-dev.local \
     --to <rcpt> --header 'Subject: spike <tag>' --body 'spike <tag>'
 ```
 
-Screenshots are in `$HOME/.cache/personaooo-dev/screens/`
+Screenshots are in `$ZIMBRA_DEV_STATE/screens/`
 (local only, not committed).
 
 ## Contradictions
@@ -192,7 +192,7 @@ With the JAR back, the same rule filed it to `/spike` (folderId=303).
 ## Step 6: zimlet user properties via SOAP
 
 This was run as user1 with JSON SOAP to `https://localhost:8443/service/soap`
-(script `$HOME/.cache/personaooo-dev/spike/soap.py`, run with
+(script `$ZIMBRA_DEV_STATE/spike/soap.py`, run with
 `python3 -I soap.py`).
 
 - `ModifyPropertiesRequest` with `prop zimlet="ch_oetiker_personaooo"
@@ -415,4 +415,4 @@ persona=9c63479c-... to=user2+t13r@zimbra-dev.local`).
 deployed, admin line on user1, filter debug logger removed. The persona texts
 were set to demo values through the Modern dialog (Info Desk rev 14, Sales
 rev 6). Screenshots: `task13-*.png` in
-`$HOME/.cache/personaooo-dev/screens/`.
+`$ZIMBRA_DEV_STATE/screens/`.

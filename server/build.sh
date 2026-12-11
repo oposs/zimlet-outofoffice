@@ -4,7 +4,8 @@
 set -euo pipefail
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
-CACHE="${TMPDIR:-/tmp}/m2-cache"
+# PERSONAOOO_M2_CACHE: Maven repository cache, kept between builds.
+CACHE="${PERSONAOOO_M2_CACHE:-${XDG_CACHE_HOME:-$HOME/.cache}/personaooo-m2}"
 mkdir -p "$CACHE"
 [ $# -gt 0 ] || set -- clean package
 

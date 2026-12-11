@@ -22,7 +22,7 @@
 - All code, comments, docs and commit messages in English. No mention of AI tools anywhere.
 - CPU: run all builds with `podman run --cpus=4`, `node --test --test-concurrency=4`.
 - Temporary files under `$TMPDIR`.
-- Development and all server tests run in a local podman container with Zimbra 10.1 NE (trial license), never on a production server. Installer: `$HOME/.cache/personaooo-dev/download/zcs-NETWORK-10.1.0_GA_4655.UBUNTU22_64.20240819064312.tgz` (sha256 verified); license: `$HOME/.cache/personaooo-dev/ZCSLicense.xml` (provided by the user). Public package repo: `https://repo.zimbra.com/apt/1010-ne` (jammy).
+- Development and all server tests run in a local podman container with Zimbra 10.1 NE (trial license), never on a production server. Installer: `$ZIMBRA_DEV_STATE/download/zcs-NETWORK-10.1.0_GA_4655.UBUNTU22_64.20240819064312.tgz` (sha256 verified); license: `$ZIMBRA_DEV_STATE/ZCSLicense.xml` (provided by the user). Public package repo: `https://repo.zimbra.com/apt/1010-ne` (jammy).
 - Any `ssh`/`scp` to a real server needs the user's explicit confirmation each time.
 
 ## Review Focus
