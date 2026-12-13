@@ -223,6 +223,19 @@ grep 'Initialized extension personaooo' /opt/zimbra/log/mailbox.log | tail -1
 If either is missing, remove the admin line (see Uninstall, steps 1-2) until
 the JAR is back.
 
+Then check that the built-in reply is still silenced. On an account with the
+admin line, a persona and the normal Out of Office reply on, send a message
+to the persona from an address that has not had a reply yet:
+
+```sh
+grep -E 'personaooo sent|outofoffice (not )?sent|could not suppress' /opt/zimbra/log/mailbox.log | tail -3
+```
+
+Expected: `personaooo sent` and `outofoffice not sent (already sent)`. A
+`could not suppress` warning or `outofoffice sent` means the sender got two
+replies: the Zimbra upgrade changed the table or class the extension writes
+to (`DbOutOfOffice`).
+
 ## Uninstall
 
 Step 1 runs in a shell as the `zimbra` user, the others as root.

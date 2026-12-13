@@ -175,7 +175,10 @@ public class PersonaOooAction extends AbstractActionCommand {
             conn = DbPool.getConnection(mbox);
             DbOutOfOffice.setSentTime(conn, mbox, sender, sentAt.toEpochMilli());
             conn.commit();
-        } catch (Exception e) {
+        } catch (Exception | LinkageError e) {
+            // LinkageError: a Zimbra upgrade that changes DbOutOfOffice or DbPool shows up as
+            // NoSuchMethodError here, not as an Exception. The persona reply is already out;
+            // log under this message so the upgrade check in INSTALL.md finds it.
             ZimbraLog.filter.warn("personaooo could not suppress the built-in reply to=%s", sender, e);
         } finally {
             DbPool.quietClose(conn);
