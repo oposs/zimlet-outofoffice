@@ -17,6 +17,8 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Fixed
 
+- Upgrading the package no longer enables the zimlets in COS default. `zmzimletctl deploy` enables a zimlet there whenever its version changes, not only on the first deploy; the upgrade now puts COS default back as it was. Earlier upgrades left them enabled there: if they should not be, take them out with `zmprov mc default -zimbraZimletAvailableZimlets +ch_oetiker_ooo_persona -zimbraZimletAvailableZimlets +oetikerch-zimlet-ooo-persona`.
+
 ## 0.8.1 - 2026-12-14
 
 ### New
