@@ -239,6 +239,26 @@ Expected: `personaooo sent` and `outofoffice not sent (already sent)`. A
 replies: the Zimbra upgrade changed the table or class the extension writes
 to (`DbOutOfOffice`).
 
+### From 0.1.x
+
+0.2.0 renamed the zimlets (`ch_oetiker_personaooo` to `ch_oetiker_ooo_persona`,
+`ch-oetiker-personaooo` to `oetikerch-zimlet-ooo-persona`) and the settings
+property (now `ch_oetiker_ooo_persona:config`). The upgrade deploys the new
+zimlets in no COS and leaves the old ones deployed; settings saved with 0.1.x
+are not carried over, so users enter their persona texts again. As zimbra:
+
+```sh
+zmzimletctl undeploy ch_oetiker_personaooo
+zmzimletctl undeploy ch-oetiker-personaooo
+zmprov mc <cos> -zimbraZimletAvailableZimlets +ch_oetiker_personaooo \
+                -zimbraZimletAvailableZimlets +ch-oetiker-personaooo \
+                +zimbraZimletAvailableZimlets +ch_oetiker_ooo_persona \
+                +zimbraZimletAvailableZimlets +oetikerch-zimlet-ooo-persona
+```
+
+Do the same with `zmprov ma <account>` for accounts with their own zimlet
+list, then restart mailboxd.
+
 ## Uninstall
 
 Step 1 runs in a shell as the `zimbra` user, the others as root.
