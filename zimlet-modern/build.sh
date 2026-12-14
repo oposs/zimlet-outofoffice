@@ -16,9 +16,12 @@ SRC="$HERE/$NAME"
 STAGE="$ROOT/dist/$NAME"
 OUT="$ROOT/dist/$NAME.zip"
 
+VERSION="$(sed -n 's/^<zimlet [^>]*version="\([^"]*\)".*/\1/p' "$SRC/$NAME.xml")"
+[ -n "$VERSION" ] || { echo "no version in $SRC/$NAME.xml" >&2; exit 1; }
+
 mkdir -p "$STAGE"
 {
-    printf '(function () {\nvar module;\n'
+    printf '(function () {\nvar module;\nvar PERSONAOOO_VERSION = %s;\n' "'$VERSION'"
     cat "$ROOT/shared/personaooo-config.js"
     cat "$SRC/personaooo-modern.js"
     printf '}());\n'

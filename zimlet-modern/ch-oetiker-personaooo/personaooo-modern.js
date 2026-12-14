@@ -75,7 +75,8 @@ zimlet(function (context) {
         '.PersonaOoo-field { flex: 1 1 auto; min-width: 0; }',
         '.PersonaOoo-field textarea { width: 100%; box-sizing: border-box; font: inherit; }',
         '.PersonaOoo-field input[type=date], .PersonaOoo-field input[type=time] { margin-right: 6px; font: inherit; }',
-        '.PersonaOoo-error { color: #c00000; }'
+        '.PersonaOoo-error { color: #c00000; }',
+        '.PersonaOoo-footer { margin-top: var(--spacing-md, 16px); color: var(--gray-500, #888); font-size: 0.9em; }'
     ].join('\n');
 
     function extend(target, src) {
@@ -469,6 +470,7 @@ zimlet(function (context) {
                 }));
             }
         }
+        body.push(Footer());
 
         return h(ModalDialog, {
             title: S.sectionTitle,
@@ -481,6 +483,15 @@ zimlet(function (context) {
             'class': 'PersonaOoo-dialog',
             contentClass: 'PersonaOoo-content'
         }, body);
+    }
+
+    /* PERSONAOOO_VERSION comes from build.sh, which copies it from the zimlet XML. */
+    function Footer() {
+        var version = typeof PERSONAOOO_VERSION === 'string' ? PERSONAOOO_VERSION : '';
+        return h('p', { key: 'footer', class: 'PersonaOoo-footer' },
+            'personaooo' + (version ? ' ' + version : '') + ' \u00b7 ',
+            h('a', { href: 'https://www.oetiker.ch', target: '_blank', rel: 'noopener noreferrer' },
+                'Oetiker+Partner AG'));
     }
 
     function GearMenuItem() {

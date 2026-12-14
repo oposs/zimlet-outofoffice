@@ -13,6 +13,8 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### New
 
+- The persona settings page in both web clients ends with the zimlet version and a link to Oetiker+Partner AG, for example `personaooo 0.1.3 · Oetiker+Partner AG`.
+
 ### Changed
 
 ### Fixed

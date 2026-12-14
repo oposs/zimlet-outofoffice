@@ -79,6 +79,16 @@ PersonaOooClassic.vacationOn = function () {
     return !!(ZmSetting.VACATION_MSG_ENABLED && appCtxt.get(ZmSetting.VACATION_MSG_ENABLED));
 };
 
+/* Footer line with the zimlet version (from the zimlet XML, which the release sets)
+ * and the vendor link. */
+PersonaOooClassic.footerHtml = function (handler) {
+    var ctx = handler && handler._zimletContext;
+    var version = (ctx && ctx.version) || '';
+    return "<div class='PersonaOoo-footer'>personaooo" +
+        (version ? ' ' + AjxStringUtil.htmlEncode(version) : '') +
+        " &middot; <a href='https://www.oetiker.ch' target='_blank' rel='noopener noreferrer'>Oetiker+Partner AG</a></div>";
+};
+
 /* Defined on first use: ZmPreferencesPage is in the lazily loaded Preferences package. */
 PersonaOooClassic.definePage = function () {
     var P;
@@ -182,6 +192,7 @@ PersonaOooClassic.definePage = function () {
             html.push('</table></td></tr></table>');
         }
 
+        html.push(PersonaOooClassic.footerHtml(this._handler));
         this.getContentHtmlElement().innerHTML = html.join('');
         for (i = 0; i < this._rows.length; i++) {
             this._fillRow(this._rows[i]);
