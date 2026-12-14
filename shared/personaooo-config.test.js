@@ -4,7 +4,7 @@ const assert = require('node:assert');
 const C = require('./personaooo-config.js');
 
 test('constants', () => {
-  assert.strictEqual(C.ZIMLET, 'ch_oetiker_personaooo');
+  assert.strictEqual(C.ZIMLET, 'ch_oetiker_ooo_persona');
   assert.strictEqual(C.PROP, 'config');
 });
 
@@ -203,7 +203,7 @@ test('mergeConfig with an unchanged row keeps the entry as it is', () => {
 test('infoConfig and infoIdentities read a GetInfoResponse', () => {
   const info = {
     props: { prop: [{ zimlet: 'other', name: 'config', _content: '{"x":1}' },
-      { zimlet: 'ch_oetiker_personaooo', name: 'config', _content: '{"a":{"rev":2}}' }] },
+      { zimlet: 'ch_oetiker_ooo_persona', name: 'config', _content: '{"a":{"rev":2}}' }] },
     identities: { identity: [
       { id: 'def', name: 'DEFAULT', _attrs: { zimbraPrefFromAddress: 'u@x.y' } },
       { id: 'a', name: 'Sales', _attrs: { zimbraPrefFromAddress: 'Sales@x.y',

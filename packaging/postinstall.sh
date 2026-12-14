@@ -15,7 +15,7 @@ case "${1:-}" in abort-*) exit 0 ;; esac
 
 DIR=/usr/share/oposs-personaooo-zimbra
 DOC=/usr/share/doc/oposs-personaooo-zimbra/INSTALL.md
-ZIMLETS="ch_oetiker_personaooo ch-oetiker-personaooo"
+ZIMLETS="ch_oetiker_ooo_persona oetikerch-zimlet-ooo-persona"
 
 # The manual steps end in the same state as the automatic path: deployed,
 # enabled in no COS.
@@ -36,8 +36,8 @@ Restart mailboxd to load the server extension (interrupts all users briefly):
   su - zimbra -c 'zmmailboxdctl restart'
 
 Then, per COS (see $DOC):
-  enable the zimlets:  zmprov mc <cos> +zimbraZimletAvailableZimlets +ch_oetiker_personaooo \\
-                                       +zimbraZimletAvailableZimlets +ch-oetiker-personaooo
+  enable the zimlets:  zmprov mc <cos> +zimbraZimletAvailableZimlets +ch_oetiker_ooo_persona \\
+                                       +zimbraZimletAvailableZimlets +oetikerch-zimlet-ooo-persona
   set the admin hook:  section "Activate the admin hook"
 
 On a multi-server installation, install the package and restart mailboxd on

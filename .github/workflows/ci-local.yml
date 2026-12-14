@@ -54,7 +54,7 @@ jobs:
           npm install --no-save --prefix "$RUNNER_TEMP/acorn" acorn@8
           NODE_PATH="$RUNNER_TEMP/acorn/node_modules" node zimlet-classic/check-es3.js \
             shared/personaooo-config.js \
-            zimlet-classic/ch_oetiker_personaooo/ch_oetiker_personaooo.js
+            zimlet-classic/ch_oetiker_ooo_persona/ch_oetiker_ooo_persona.js
 
       - name: Build both zimlets
         run: |

@@ -9,7 +9,7 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 JAR=server/extension/target/personaooo.jar
 [ -f "$JAR" ] || { echo "missing $JAR: run server/build.sh package first" >&2; exit 1; }
-ZIMLETS="dist/ch_oetiker_personaooo.zip dist/ch-oetiker-personaooo.zip"
+ZIMLETS="dist/ch_oetiker_ooo_persona.zip dist/oetikerch-zimlet-ooo-persona.zip"
 for z in $ZIMLETS; do
     [ -f "$z" ] || { echo "missing $z: run zimlet-classic/build.sh and zimlet-modern/build.sh first" >&2; exit 1; }
 done

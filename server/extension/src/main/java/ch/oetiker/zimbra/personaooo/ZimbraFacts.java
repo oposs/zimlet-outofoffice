@@ -28,7 +28,7 @@ import javax.mail.internet.MimeMessage;
 /** Reads what the action needs from Zimbra's account, config and the message being filtered. */
 final class ZimbraFacts {
 
-    static final String ZIMLET = "ch_oetiker_personaooo";
+    static final String ZIMLET = "ch_oetiker_ooo_persona";
     static final String CONFIG_PROPERTY = "config";
     private static final String DEFAULT_IDENTITY = "DEFAULT";
     private static final String PREF_OOO_DIRECT_ADDRESS = "zimbraPrefOutOfOfficeDirectAddress";
@@ -94,7 +94,7 @@ final class ZimbraFacts {
         return result;
     }
 
-    /** The zimlet property {@code ch_oetiker_personaooo:config}, or null when not set. */
+    /** The zimlet property {@code ch_oetiker_ooo_persona:config}, or null when not set. */
     static String configJson(Account account) {
         String prefix = ZIMLET + ":" + CONFIG_PROPERTY + ":";
         String[] props = account.getZimletUserProperties();

@@ -14,3 +14,9 @@
 .PersonaOoo-error {
     color: #c00000;
 }
+
+.PersonaOoo-footer {
+    margin: 16px 6px 6px;
+    color: #888888;
+    font-size: 90%;
+}

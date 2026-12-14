@@ -17,9 +17,9 @@ Example: mail to `info@` gets "The office is closed until 6 January" from
 ```mermaid
 flowchart TB
     user(["User edits settings"])
-    classic["Classic UI zimlet<br>ch_oetiker_personaooo<br>uses shared/personaooo-config.js"]
-    modern["Modern UI zimlet<br>ch-oetiker-personaooo<br>uses shared/personaooo-config.js"]
-    config[("Account attribute zimbraZimletUserProperties<br>ch_oetiker_personaooo:config = JSON")]
+    classic["Classic UI zimlet<br>ch_oetiker_ooo_persona<br>uses shared/personaooo-config.js"]
+    modern["Modern UI zimlet<br>oetikerch-zimlet-ooo-persona<br>uses shared/personaooo-config.js"]
+    config[("Account attribute zimbraZimletUserProperties<br>ch_oetiker_ooo_persona:config = JSON")]
     mail(["Incoming mail"])
     mta["Postfix, amavis, LMTP"]
     sieve["Admin sieve script<br>zimbraAdminSieveScriptBefore: personaooo;"]
@@ -84,7 +84,7 @@ State lives in two places Zimbra already has:
 
 | State | Where |
 |---|---|
-| User configuration | account attribute `zimbraZimletUserProperties`, entry `ch_oetiker_personaooo:config` |
+| User configuration | account attribute `zimbraZimletUserProperties`, entry `ch_oetiker_ooo_persona:config` |
 | "Already replied" memory | mailbox metadata section `personaooo` (`Mailbox.getConfig/setConfig`) |
 | Activation | `zimbraAdminSieveScriptBefore` on COS or account: `personaooo;` |
 
@@ -188,7 +188,7 @@ no normal reply.
 The default identity is never a persona and is not listed.
 
 Storage: one JSON value in the zimlet user property
-`ch_oetiker_personaooo` / `config`, one entry per identity id. An entry
+`ch_oetiker_ooo_persona` / `config`, one entry per identity id. An entry
 holds the persona's addresses, enabled, text, from, until and a version
 number `rev`. `rev` increases on every change to the reply; the extension
 then forgets whom it already answered. Usable size is about 51 KB per

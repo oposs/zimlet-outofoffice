@@ -9,18 +9,18 @@
  * ES3 only: Zimbra compiles Classic zimlet JS with a Rhino-based compressor.
  */
 
-function ch_oetiker_personaooo_HandlerObject() {
+function ch_oetiker_ooo_persona_HandlerObject() {
 }
 
-ch_oetiker_personaooo_HandlerObject.prototype = new ZmZimletBase();
-ch_oetiker_personaooo_HandlerObject.prototype.constructor = ch_oetiker_personaooo_HandlerObject;
+ch_oetiker_ooo_persona_HandlerObject.prototype = new ZmZimletBase();
+ch_oetiker_ooo_persona_HandlerObject.prototype.constructor = ch_oetiker_ooo_persona_HandlerObject;
 
 var PersonaOooClassic = {
     SECTION_ID: 'PERSONAOOO',
     Page: null
 };
 
-ch_oetiker_personaooo_HandlerObject.prototype.init = function () {
+ch_oetiker_ooo_persona_HandlerObject.prototype.init = function () {
     var handler = this;
     ZmPref.registerPrefSection(PersonaOooClassic.SECTION_ID, {
         title: this.getMessage('sectionTitle'),
@@ -77,6 +77,16 @@ PersonaOooClassic.addresses = function (identity) {
 
 PersonaOooClassic.vacationOn = function () {
     return !!(ZmSetting.VACATION_MSG_ENABLED && appCtxt.get(ZmSetting.VACATION_MSG_ENABLED));
+};
+
+/* Footer line with the zimlet version (from the zimlet XML, which the release sets)
+ * and the vendor link. */
+PersonaOooClassic.footerHtml = function (handler) {
+    var ctx = handler && handler._zimletContext;
+    var version = (ctx && ctx.version) || '';
+    return "<div class='PersonaOoo-footer'>personaooo" +
+        (version ? ' ' + AjxStringUtil.htmlEncode(version) : '') +
+        " &middot; <a href='https://www.oetiker.ch' target='_blank' rel='noopener noreferrer'>Oetiker+Partner AG</a></div>";
 };
 
 /* Defined on first use: ZmPreferencesPage is in the lazily loaded Preferences package. */
@@ -182,6 +192,7 @@ PersonaOooClassic.definePage = function () {
             html.push('</table></td></tr></table>');
         }
 
+        html.push(PersonaOooClassic.footerHtml(this._handler));
         this.getContentHtmlElement().innerHTML = html.join('');
         for (i = 0; i < this._rows.length; i++) {
             this._fillRow(this._rows[i]);
