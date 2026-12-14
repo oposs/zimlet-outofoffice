@@ -15,6 +15,12 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Changed
 
+### Fixed
+
+## 0.1.2 - 2026-12-14
+
+### Changed
+
 - Removing the package with `PERSONAOOO_FORCE_REMOVE=1` no longer undeploys the zimlets, since other mailbox servers may still use them; it prints the `zmzimletctl undeploy` commands to run once the package is gone from every server.
 - The "already replied" memory of a mailbox now holds at most 5000 senders over all personas. On a very busy persona address, a sender can get a reply again once 5000 newer senders were answered.
 - docs/INSTALL.md, section Upgrade: a new check that Zimbra's normal Out of Office reply is still skipped for senders who got a persona reply. If a Zimbra upgrade breaks that, `mailbox.log` shows `personaooo could not suppress the built-in reply to=<addr>`.
