@@ -79,7 +79,8 @@ remove_zimlet_settings() {
     # Through mailboxd, not zmprov -l: a direct LDAP write leaves mailboxd's cached
     # copy, and the next zmprov ma/mc through mailboxd wrote the old list back (10.1.21).
     if printf '%s\n' "$cmds" | su - zimbra -c 'zmprov' >/dev/null 2>&1; then
-        echo "oposs-personaooo-zimbra: zimlets removed from $(printf '%s\n' "$cmds" | awk '{ print $2 }' | sort -u | wc -l) COS and account lists."
+        n="$(printf '%s\n' "$cmds" | awk '{ print $2 }' | sort -u | wc -l)"
+        echo "oposs-personaooo-zimbra: zimlets removed from zimbraZimletAvailableZimlets of $n COS/accounts."
     else
         echo "oposs-personaooo-zimbra: could not remove the zimlets from COS and account lists; run as zimbra:" >&2
         printf '%s\n' "$cmds" | sed 's/^/  zmprov /' >&2

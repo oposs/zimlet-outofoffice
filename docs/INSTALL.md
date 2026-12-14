@@ -19,6 +19,9 @@ under the hook loses all own filter rules. So:
 - Uninstall: remove the hook first (Uninstall, steps 1-3, on one server;
   restart mailboxd on every mailbox server), then remove the package on every
   mailbox server. The first removal undeploys the zimlets for all servers.
+  To remove the package from only some servers while others keep it, the hook
+  stays set and the removal needs `PERSONAOOO_FORCE_REMOVE=1`; the zimlets
+  then stay deployed (see Uninstall, step 4).
 
 The package contains this file as
 `/usr/share/doc/oposs-personaooo-zimbra/INSTALL.md`.
@@ -281,16 +284,24 @@ mailbox server, then step 4 on every mailbox server.
    `personaooo` is still in `zimbraAdminSieveScriptBefore` of any COS, domain
    or account, and names those entries. It also refuses when LDAP cannot be
    searched (Zimbra stopped): start Zimbra and retry. The check only reads
-   LDAP. If you are sure the hook is gone everywhere, override with
+   LDAP. If you are sure the hook is gone everywhere, or other mailbox
+   servers keep the package, override with
    `PERSONAOOO_FORCE_REMOVE=1 dpkg -r oposs-personaooo-zimbra` (with sudo:
    `sudo env PERSONAOOO_FORCE_REMOVE=1 dpkg -r ...`). After a refused
    `dpkg -r` the package stays installed and in use; `dpkg -l` shows it as
    `ri` until the removal succeeds.
 
-   Once the check has passed (or is overridden), the removal undeploys both
-   zimlets. If that fails, for example with Zimbra stopped, it prints
-   `zmzimletctl undeploy` commands to run by hand and removes the package
-   anyway.
+   Once the check has passed, the removal undeploys both zimlets and removes
+   them from `zimbraZimletAvailableZimlets` of every COS and account, and
+   prints `zimlets removed from zimbraZimletAvailableZimlets of N
+   COS/accounts.` If either step fails, for example with Zimbra stopped, it
+   prints the `zmzimletctl undeploy` or `zmprov` commands to run by hand and
+   removes the package anyway.
+
+   With `PERSONAOOO_FORCE_REMOVE=1` the zimlets stay deployed and in the COS
+   and account lists, because an undeploy affects all servers. The removal
+   prints the `zmzimletctl undeploy` commands; run them once the package is
+   gone from every mailbox server.
 
 The user settings (zimlet property `ch_oetiker_personaooo:config` in
 `zimbraZimletUserProperties`) and the "already replied" state in the
