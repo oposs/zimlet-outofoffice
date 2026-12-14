@@ -208,6 +208,21 @@ and adds an item to the gear menu ("Settings and more") that opens a dialog.
 The spike also found a `settings` plugin for a tab in the Settings dialog;
 the gear menu was its documented fallback.
 
+The Modern zimlet is not built with `zimlet-cli`:
+
+- `build.sh` concatenates `shared/personaooo-config.js` and the zimlet code
+  into one `index.js`. The shared module stays one file for the Classic
+  zimlet, the Modern zimlet and `node --test`, with no npm dependencies.
+- `zimlet-cli` 20 (Modern UI 5.0.0, Zimbra 10.1.23) needs Node 24 and
+  packages a zimlet for the range `^5.0.0`; the 4.x Modern client of earlier
+  10.1 releases does not load such a zimlet. The plain zimlet declares
+  `>=1.0.0` and runs on both, reading `zimletRedux` from `context.store`
+  (5.0.0) or from the zimlet context (4.x).
+- The `zimlet-cli` breaking changes for 5.0.0 are mostly build tooling and
+  removed npm libraries (recompose, wiretie, preact-i18n), none of which
+  the zimlet uses. It uses only what the client hands over in
+  `context.shims`: Preact, its hooks and `@zimbra-client/components`.
+
 ## Packaging and upgrades
 
 - The package is called `oposs-personaooo-zimbra`: Zimbra's installer removes
