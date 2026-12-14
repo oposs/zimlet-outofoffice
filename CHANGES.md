@@ -13,13 +13,19 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### New
 
+### Changed
+
+### Fixed
+
+## 0.8.0 - 2026-12-14
+
+### New
+
 - The persona settings page in both web clients ends with the zimlet version and a link to Oetiker+Partner AG, for example `personaooo 0.2.0 · Oetiker+Partner AG`.
 
 ### Changed
 
 - The zimlets are renamed to `ch_oetiker_ooo_persona` (Classic) and `oetikerch-zimlet-ooo-persona` (Modern), and the settings are stored as `ch_oetiker_ooo_persona:config`. After the upgrade, undeploy the old zimlets as zimbra (`zmzimletctl undeploy ch_oetiker_personaooo`, `zmzimletctl undeploy ch-oetiker-personaooo`) and enable the new ones per COS; persona settings made with 0.1.x are not carried over.
-
-### Fixed
 
 ## 0.1.2 - 2026-12-14
 
