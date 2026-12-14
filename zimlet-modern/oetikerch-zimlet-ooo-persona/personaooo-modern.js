@@ -76,7 +76,8 @@ zimlet(function (context) {
         '.PersonaOoo-field textarea { width: 100%; box-sizing: border-box; font: inherit; }',
         '.PersonaOoo-field input[type=date], .PersonaOoo-field input[type=time] { margin-right: 6px; font: inherit; }',
         '.PersonaOoo-error { color: #c00000; }',
-        '.PersonaOoo-footer { margin-top: var(--spacing-md, 16px); color: var(--gray-500, #888); font-size: 0.9em; }'
+        '.PersonaOoo-footer { margin-top: var(--spacing-md, 16px); color: var(--gray-500, #888); font-size: 0.9em; }',
+        '.PersonaOoo-icon { width: 16px; height: 16px; flex: none; }'
     ].join('\n');
 
     function extend(target, src) {
@@ -494,8 +495,38 @@ zimlet(function (context) {
                 'Oetiker+Partner AG'));
     }
 
+    /*
+     * "OP" monogram for the gear menu, drawn like the client's own menu icons
+     * (24px grid, 1.5px stroke, currentColor). ActionMenuItem puts an element
+     * passed as icon into its icon slot unchanged.
+     */
+    function OpIcon() {
+        return h('svg', {
+            xmlns: 'http://www.w3.org/2000/svg',
+            viewBox: '0 0 24 24',
+            width: 24,
+            height: 24,
+            fill: 'none',
+            stroke: 'currentColor',
+            'stroke-width': 1.5,
+            'aria-hidden': 'true',
+            'class': 'PersonaOoo-icon'
+        },
+            h('rect', { x: 1.75, y: 4.75, width: 20.5, height: 14.5, rx: 3 }),
+            h('text', {
+                x: 12,
+                y: 16.2,
+                'text-anchor': 'middle',
+                'font-family': 'Arial, Helvetica, sans-serif',
+                'font-size': 11.5,
+                'font-weight': 'bold',
+                fill: 'currentColor',
+                stroke: 'none'
+            }, 'OP'));
+    }
+
     function GearMenuItem() {
-        return h(ActionMenuItem, { onClick: openDialog }, S.sectionTitle);
+        return h(ActionMenuItem, { onClick: openDialog, icon: h(OpIcon) }, S.sectionTitle);
     }
 
     return {
