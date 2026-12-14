@@ -241,7 +241,7 @@ to (`DbOutOfOffice`).
 
 ### From 0.1.x
 
-0.2.0 renamed the zimlets (`ch_oetiker_personaooo` to `ch_oetiker_ooo_persona`,
+0.8.0 renamed the zimlets (`ch_oetiker_personaooo` to `ch_oetiker_ooo_persona`,
 `ch-oetiker-personaooo` to `oetikerch-zimlet-ooo-persona`) and the settings
 property (now `ch_oetiker_ooo_persona:config`). The upgrade deploys the new
 zimlets in no COS and leaves the old ones deployed; settings saved with 0.1.x
