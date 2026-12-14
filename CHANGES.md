@@ -13,6 +13,8 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### New
 
+- The "Persona Out of Office" entry in the Modern web client's gear menu has an "OP" icon, like the other entries of that menu.
+
 ### Changed
 
 ### Fixed
