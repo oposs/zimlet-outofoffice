@@ -298,12 +298,20 @@ zimlet(function (context) {
         });
     }
 
+    /* Modern UI 5.0.0 (Zimbra 10.1.23) moved zimletRedux from the zimlet context to
+     * context.store; reading the old path there throws "Cannot read properties of
+     * undefined (reading 'actions')" and the dialog never opens. 10.1.21 has only the
+     * old path. */
+    function modalActions() {
+        return (context.store.zimletRedux || context.zimletRedux).actions.zimlets;
+    }
+
     function closeDialog() {
-        context.store.dispatch(context.zimletRedux.actions.zimlets.addModal({ id: MODAL_ID }));
+        context.store.dispatch(modalActions().addModal({ id: MODAL_ID }));
     }
 
     function openDialog() {
-        context.store.dispatch(context.zimletRedux.actions.zimlets.addModal({
+        context.store.dispatch(modalActions().addModal({
             id: MODAL_ID,
             modal: h(PersonaDialog, null)
         }));
