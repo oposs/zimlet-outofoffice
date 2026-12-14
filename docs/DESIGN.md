@@ -141,7 +141,7 @@ list headers, the spam verdict and `X-Zimbra-Forwarded`.
 
 | State | Where | Why there |
 |---|---|---|
-| User settings | `zimbraZimletUserProperties`, entry `ch_oetiker_personaooo:config` | Users can write it themselves with `ModifyPropertiesRequest`, from both clients, with no server code. The extension reads it from the account. No schema change. |
+| User settings | `zimbraZimletUserProperties`, entry `ch_oetiker_ooo_persona:config` | Users can write it themselves with `ModifyPropertiesRequest`, from both clients, with no server code. The extension reads it from the account. No schema change. |
 | Reply memory per persona | mailbox metadata section `personaooo` (`Mailbox.getConfig/setConfig`) | Belongs to the mailbox, survives restarts, works inside LMTP delivery (`spike-findings.md`, Step 4). No own table. At most 5000 senders per mailbox, oldest dropped first, so a busy shared address cannot grow the metadata without bound. |
 | Built-in reply's memory | Zimbra's table `out_of_office`, written through `DbOutOfOffice` | See the next section. |
 | Activation | `zimbraAdminSieveScriptBefore` | See above. |
@@ -188,9 +188,9 @@ keeps it within the constraint above.
 A zimlet zip has one definition XML, and the attribute
 `zimbraXZimletCompatibleSemVer` marks it as Modern. One zip cannot serve both
 clients; Zimbra ships its own zimlets in pairs for the same reason
-(`spike-findings.md`, Step 8). personaooo ships `ch_oetiker_personaooo`
-(Classic) and `ch-oetiker-personaooo` (Modern). Both write the property of
-the zimlet name `ch_oetiker_personaooo`, which works without that zimlet
+(`spike-findings.md`, Step 8). personaooo ships `ch_oetiker_ooo_persona`
+(Classic) and `oetikerch-zimlet-ooo-persona` (Modern). Both write the property of
+the zimlet name `ch_oetiker_ooo_persona`, which works without that zimlet
 being deployed for the user (Step 6).
 
 The validation, the date conversion and the JSON format live in one shared

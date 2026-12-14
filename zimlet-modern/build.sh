@@ -1,6 +1,6 @@
 #!/bin/bash
-# Build dist/ch-oetiker-personaooo.zip (Modern UI zimlet) from
-# zimlet-modern/ch-oetiker-personaooo and shared/personaooo-config.js.
+# Build dist/oetikerch-zimlet-ooo-persona.zip (Modern UI zimlet) from
+# zimlet-modern/oetikerch-zimlet-ooo-persona and shared/personaooo-config.js.
 # The served index.js is the shared module followed by the zimlet code, in one
 # function scope: the Modern client concatenates all zimlets into one script,
 # so nothing leaks into the shared global scope, and the module's
@@ -11,7 +11,7 @@ set -euo pipefail
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$HERE/.." && pwd)"
-NAME=ch-oetiker-personaooo
+NAME=oetikerch-zimlet-ooo-persona
 SRC="$HERE/$NAME"
 STAGE="$ROOT/dist/$NAME"
 OUT="$ROOT/dist/$NAME.zip"

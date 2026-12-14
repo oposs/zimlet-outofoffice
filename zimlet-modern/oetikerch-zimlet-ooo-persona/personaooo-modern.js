@@ -5,7 +5,7 @@
  * opens a dialog listing the account's personas (all identities except the
  * default one and those of external accounts) with the same fields as the
  * Classic zimlet. The settings are stored as JSON in the user property
- * "config" of zimlet "ch_oetiker_personaooo" (format and helpers in
+ * "config" of zimlet "ch_oetiker_ooo_persona" (format and helpers in
  * personaooo-config.js, which build.sh puts in front of this file), so both
  * zimlets edit the same data. The server extension reads that property.
  *
@@ -19,7 +19,7 @@ zimlet(function (context) {
     var components = context.shims['@zimbra-client/components'];
     var ModalDialog = components.ModalDialog;
     var ActionMenuItem = components.ActionMenuItem;
-    var MODAL_ID = 'ch-oetiker-personaooo';
+    var MODAL_ID = 'oetikerch-zimlet-ooo-persona';
     var FIELDS = ['enabled', 'text', 'fromDate', 'fromTime', 'untilDate', 'untilTime'];
 
     /* Same texts as the Classic zimlet's .properties files, plus loadFailed. */

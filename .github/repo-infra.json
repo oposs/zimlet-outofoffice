@@ -19,13 +19,13 @@
       "verify": "<artifactId>personaooo-parent</artifactId>\\n\\s*<version>$VERSION<"
     },
     {
-      "path": "zimlet-classic/ch_oetiker_personaooo/ch_oetiker_personaooo.xml",
+      "path": "zimlet-classic/ch_oetiker_ooo_persona/ch_oetiker_ooo_persona.xml",
       "pattern": "^(?<head><zimlet name=\"[^\"]*\" version=\")[^\"]*\"",
       "replacement": "$<head>$VERSION\"",
       "verify": "^<zimlet name=\"[^\"]*\" version=\"$VERSION\""
     },
     {
-      "path": "zimlet-modern/ch-oetiker-personaooo/ch-oetiker-personaooo.xml",
+      "path": "zimlet-modern/oetikerch-zimlet-ooo-persona/oetikerch-zimlet-ooo-persona.xml",
       "pattern": "^(?<head><zimlet name=\"[^\"]*\" version=\")[^\"]*\"",
       "replacement": "$<head>$VERSION\"",
       "verify": "^<zimlet name=\"[^\"]*\" version=\"$VERSION\""

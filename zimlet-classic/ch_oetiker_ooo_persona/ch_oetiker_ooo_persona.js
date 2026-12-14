@@ -9,18 +9,18 @@
  * ES3 only: Zimbra compiles Classic zimlet JS with a Rhino-based compressor.
  */
 
-function ch_oetiker_personaooo_HandlerObject() {
+function ch_oetiker_ooo_persona_HandlerObject() {
 }
 
-ch_oetiker_personaooo_HandlerObject.prototype = new ZmZimletBase();
-ch_oetiker_personaooo_HandlerObject.prototype.constructor = ch_oetiker_personaooo_HandlerObject;
+ch_oetiker_ooo_persona_HandlerObject.prototype = new ZmZimletBase();
+ch_oetiker_ooo_persona_HandlerObject.prototype.constructor = ch_oetiker_ooo_persona_HandlerObject;
 
 var PersonaOooClassic = {
     SECTION_ID: 'PERSONAOOO',
     Page: null
 };
 
-ch_oetiker_personaooo_HandlerObject.prototype.init = function () {
+ch_oetiker_ooo_persona_HandlerObject.prototype.init = function () {
     var handler = this;
     ZmPref.registerPrefSection(PersonaOooClassic.SECTION_ID, {
         title: this.getMessage('sectionTitle'),

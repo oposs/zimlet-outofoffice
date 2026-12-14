@@ -4,7 +4,7 @@
  * compressor. Usable as a <script> (global PersonaOooConfig) or via require().
  */
 var PersonaOooConfig = (function () {
-    var ZIMLET = 'ch_oetiker_personaooo';
+    var ZIMLET = 'ch_oetiker_ooo_persona';
     var PROP = 'config';
     var ISO_RE = /^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)(?::(\d\d))?(?:\.\d+)?(Z|[+-]\d\d:?\d\d)?$/;
 

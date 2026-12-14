@@ -49,8 +49,8 @@ jobs:
           for f in dist/*.deb; do dpkg-deb -c "$f"; done
           for f in dist/*.deb; do
             dpkg-deb -c "$f" | grep -q '/opt/zimbra/lib/ext/oposs-personaooo/personaooo.jar$'
-            dpkg-deb -c "$f" | grep -q '/usr/share/oposs-personaooo-zimbra/ch_oetiker_personaooo.zip$'
-            dpkg-deb -c "$f" | grep -q '/usr/share/oposs-personaooo-zimbra/ch-oetiker-personaooo.zip$'
+            dpkg-deb -c "$f" | grep -q '/usr/share/oposs-personaooo-zimbra/ch_oetiker_ooo_persona.zip$'
+            dpkg-deb -c "$f" | grep -q '/usr/share/oposs-personaooo-zimbra/oetikerch-zimlet-ooo-persona.zip$'
           done
 
       - uses: actions/upload-artifact@v7

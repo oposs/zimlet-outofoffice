@@ -44,7 +44,7 @@ mailboxd and enable the zimlets for each COS that gets the admin hook:
 
 ```sh
 su - zimbra -c 'zmmailboxdctl restart'
-su - zimbra -c 'zmprov mc <cos> +zimbraZimletAvailableZimlets +ch_oetiker_personaooo +zimbraZimletAvailableZimlets +ch-oetiker-personaooo'
+su - zimbra -c 'zmprov mc <cos> +zimbraZimletAvailableZimlets +ch_oetiker_ooo_persona +zimbraZimletAvailableZimlets +oetikerch-zimlet-ooo-persona'
 su - zimbra -c 'zmprov fc zimlet && zmprov fc cos && zmprov fc account'
 ```
 
@@ -61,13 +61,13 @@ multi-server installations, upgrades and removal.
   rules of Zimbra's own out-of-office (including its "direct recipient"
   rule), remembers whom it answered and sends the reply to the envelope
   sender, as Zimbra's own reply does.
-- `zimlet-classic/`: zimlet `ch_oetiker_personaooo` for the Classic web
+- `zimlet-classic/`: zimlet `ch_oetiker_ooo_persona` for the Classic web
   client, a section under *Preferences*.
-- `zimlet-modern/`: zimlet `ch-oetiker-personaooo` for the Modern web
+- `zimlet-modern/`: zimlet `oetikerch-zimlet-ooo-persona` for the Modern web
   client, a dialog opened from the gear menu.
 - `shared/personaooo-config.js`: configuration module used by both zimlets.
   The settings are stored as JSON in the zimlet user property
-  `ch_oetiker_personaooo:config`.
+  `ch_oetiker_ooo_persona:config`.
 - `packaging/`: the `oposs-personaooo-zimbra` .deb and .rpm (nfpm), with the
   JAR, both zimlet zips and the docs. Removal is refused while the admin hook
   is still set.

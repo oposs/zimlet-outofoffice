@@ -28,7 +28,7 @@ esac
 
 DOC=/usr/share/doc/oposs-personaooo-zimbra/INSTALL.md
 ATTR=zimbraAdminSieveScriptBefore
-ZIMLETS="ch_oetiker_personaooo ch-oetiker-personaooo"
+ZIMLETS="ch_oetiker_ooo_persona oetikerch-zimlet-ooo-persona"
 
 have_zimbra() {
     [ -x /opt/zimbra/bin/zmshutil ] && [ -x /opt/zimbra/bin/zmzimletctl ] && id zimbra >/dev/null 2>&1

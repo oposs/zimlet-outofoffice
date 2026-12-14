@@ -31,8 +31,8 @@ The package contains this file as
 ```sh
 server/fetch-zimbra-jars.sh      # once
 server/build.sh package          # builds server/extension/target/personaooo.jar
-zimlet-classic/build.sh          # writes dist/ch_oetiker_personaooo.zip
-zimlet-modern/build.sh           # writes dist/ch-oetiker-personaooo.zip
+zimlet-classic/build.sh          # writes dist/ch_oetiker_ooo_persona.zip
+zimlet-modern/build.sh           # writes dist/oetikerch-zimlet-ooo-persona.zip
 packaging/build-packages.sh      # writes dist/*.deb and dist/*.rpm
 ```
 
@@ -45,8 +45,8 @@ dpkg-deb -c dist/oposs-personaooo-zimbra_*_all.deb
 ```
 
 It lists `/opt/zimbra/lib/ext/oposs-personaooo/personaooo.jar`,
-`/usr/share/oposs-personaooo-zimbra/ch_oetiker_personaooo.zip`,
-`/usr/share/oposs-personaooo-zimbra/ch-oetiker-personaooo.zip`, and
+`/usr/share/oposs-personaooo-zimbra/ch_oetiker_ooo_persona.zip`,
+`/usr/share/oposs-personaooo-zimbra/oetikerch-zimlet-ooo-persona.zip`, and
 `INSTALL.md`, `README.md` and `copyright` in `/usr/share/doc/oposs-personaooo-zimbra/`.
 `dpkg-deb -I` shows the `prerm` script (see Uninstall).
 
@@ -65,7 +65,7 @@ su - zimbra -c 'zmmailboxdctl restart'
 
 The package installs `/opt/zimbra/lib/ext/oposs-personaooo/personaooo.jar` and
 the zimlet zips in `/usr/share/oposs-personaooo-zimbra/`, and deploys both zimlets:
-`ch_oetiker_personaooo` (Classic web client) and `ch-oetiker-personaooo`
+`ch_oetiker_ooo_persona` (Classic web client) and `oetikerch-zimlet-ooo-persona`
 (Modern web client). It restarts nothing and sets no admin hook; its output
 ends with the restart command and the next steps.
 
@@ -83,7 +83,7 @@ for z in /usr/share/oposs-personaooo-zimbra/*.zip; do su - zimbra -c "zmzimletct
 If a zimlet was not deployed before, take it out of COS `default` again:
 
 ```sh
-for z in ch_oetiker_personaooo ch-oetiker-personaooo; do
+for z in ch_oetiker_ooo_persona oetikerch-zimlet-ooo-persona; do
     su - zimbra -c "zmprov mc default -zimbraZimletAvailableZimlets +$z"
 done
 ```
@@ -91,8 +91,8 @@ done
 Enable the zimlets for each COS that gets the admin hook, as `zimbra`:
 
 ```sh
-zmprov mc <cos> +zimbraZimletAvailableZimlets +ch_oetiker_personaooo \
-                +zimbraZimletAvailableZimlets +ch-oetiker-personaooo
+zmprov mc <cos> +zimbraZimletAvailableZimlets +ch_oetiker_ooo_persona \
+                +zimbraZimletAvailableZimlets +oetikerch-zimlet-ooo-persona
 zmprov fc zimlet && zmprov fc cos <cos>
 ```
 
@@ -303,7 +303,7 @@ mailbox server, then step 4 on every mailbox server.
    prints the `zmzimletctl undeploy` commands; run them once the package is
    gone from every mailbox server.
 
-The user settings (zimlet property `ch_oetiker_personaooo:config` in
+The user settings (zimlet property `ch_oetiker_ooo_persona:config` in
 `zimbraZimletUserProperties`) and the "already replied" state in the
 mailboxes stay; they are not used without the extension.
 

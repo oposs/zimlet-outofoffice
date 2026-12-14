@@ -1,12 +1,12 @@
 #!/bin/bash
-# Build dist/ch_oetiker_personaooo.zip (Classic UI zimlet) from
-# zimlet-classic/ch_oetiker_personaooo and shared/personaooo-config.js.
+# Build dist/ch_oetiker_ooo_persona.zip (Classic UI zimlet) from
+# zimlet-classic/ch_oetiker_ooo_persona and shared/personaooo-config.js.
 # All files sit at the top level of the zip; -FS drops entries whose source is gone.
 set -euo pipefail
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$HERE/.." && pwd)"
-NAME=ch_oetiker_personaooo
+NAME=ch_oetiker_ooo_persona
 OUT="$ROOT/dist/$NAME.zip"
 
 mkdir -p "$ROOT/dist"
