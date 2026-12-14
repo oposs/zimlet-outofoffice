@@ -110,13 +110,22 @@ Headers can be forged. The design limits what a forged header can do:
 
 - The reply goes only to the envelope sender, never to `From` or `Reply-To`
   of the message, as in Zimbra's own reply and RFC 3834.
-- One of the account's addresses must be among the first 10 recipients in
-  `To` or `Cc` (Zimbra's "not direct" rule).
+- One of the account's addresses, or a value of
+  `zimbraPrefOutOfOfficeDirectAddress`, must be among the first 10 header
+  recipients (`To`, `Cc` and `Bcc`, Zimbra's "not direct" rule).
 - The reply memory limits each sender to one reply per persona and cache
   period.
 
 A forger can at most get the reply they would get by writing to the persona
 directly.
+
+A forged envelope sender has one more effect: the persona reply writes that
+address into the built-in reply's memory (see Coexistence with the built-in
+reply), so the real owner of the address gets no built-in reply from this
+account for the cache period, also for mail to the primary address. They get
+the persona reply instead. This is accepted: forging the sender of a single
+message to the primary address already uses up the built-in reply in the
+same way.
 
 ## Following Zimbra's own reply
 
@@ -133,7 +142,7 @@ list headers, the spam verdict and `X-Zimbra-Forwarded`.
 | State | Where | Why there |
 |---|---|---|
 | User settings | `zimbraZimletUserProperties`, entry `ch_oetiker_personaooo:config` | Users can write it themselves with `ModifyPropertiesRequest`, from both clients, with no server code. The extension reads it from the account. No schema change. |
-| Reply memory per persona | mailbox metadata section `personaooo` (`Mailbox.getConfig/setConfig`) | Belongs to the mailbox, survives restarts, works inside LMTP delivery (`spike-findings.md`, Step 4). No own table. |
+| Reply memory per persona | mailbox metadata section `personaooo` (`Mailbox.getConfig/setConfig`) | Belongs to the mailbox, survives restarts, works inside LMTP delivery (`spike-findings.md`, Step 4). No own table. At most 5000 senders per mailbox, oldest dropped first, so a busy shared address cannot grow the metadata without bound. |
 | Built-in reply's memory | Zimbra's table `out_of_office`, written through `DbOutOfOffice` | See the next section. |
 | Activation | `zimbraAdminSieveScriptBefore` | See above. |
 
@@ -199,6 +208,21 @@ and adds an item to the gear menu ("Settings and more") that opens a dialog.
 The spike also found a `settings` plugin for a tab in the Settings dialog;
 the gear menu was its documented fallback.
 
+The Modern zimlet is not built with `zimlet-cli`:
+
+- `build.sh` concatenates `shared/personaooo-config.js` and the zimlet code
+  into one `index.js`. The shared module stays one file for the Classic
+  zimlet, the Modern zimlet and `node --test`, with no npm dependencies.
+- `zimlet-cli` 20 (Modern UI 5.0.0, Zimbra 10.1.23) needs Node 24 and
+  packages a zimlet for the range `^5.0.0`; the 4.x Modern client of earlier
+  10.1 releases does not load such a zimlet. The plain zimlet declares
+  `>=1.0.0` and runs on both, reading `zimletRedux` from `context.store`
+  (5.0.0) or from the zimlet context (4.x).
+- The `zimlet-cli` breaking changes for 5.0.0 are mostly build tooling and
+  removed npm libraries (recompose, wiretie, preact-i18n), none of which
+  the zimlet uses. It uses only what the client hands over in
+  `context.shims`: Preact, its hooks and `@zimbra-client/components`.
+
 ## Packaging and upgrades
 
 - The package is called `oposs-personaooo-zimbra`: Zimbra's installer removes
@@ -218,6 +242,17 @@ the gear menu was its documented fallback.
   nothing: a guess of "first deploy" would take zimlets the admin enabled
   out of COS `default`. The deploy commands the package prints for this case
   and for a stopped Zimbra end in the same state as the automatic path.
+- On removal the package also deletes the zimlets from
+  `zimbraZimletAvailableZimlets` of every COS and account: `zmzimletctl
+  undeploy` leaves those values (seen on 10.1.21), and a later install would
+  find the zimlets enabled again. The values are written through mailboxd
+  (plain `zmprov`), since a direct LDAP write (`zmprov -l`) left mailboxd's
+  cached copy, which the next change through mailboxd wrote back.
+- A removal with `PERSONAOOO_FORCE_REMOVE=1` undeploys nothing. The override
+  is meant for a hook that is still set, for example for another mailbox
+  server that keeps the package, and an undeploy is global: it would take
+  the zimlets from the servers still using them. The removal prints the
+  undeploy commands instead.
 - The package restarts no service and sets no admin hook. A mailboxd restart
   interrupts every user, and the hook decides who gets persona replies; both
   are the admin's decisions. The install output names the restart command.

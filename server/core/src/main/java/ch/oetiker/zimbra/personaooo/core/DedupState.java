@@ -2,8 +2,10 @@ package ch.oetiker.zimbra.personaooo.core;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Iterator;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
@@ -20,6 +22,15 @@ import org.json.JSONObject;
  * (parse, sentAt, record, toJson).
  */
 public final class DedupState {
+
+    /**
+     * Most senders kept over all personas. The state is one metadata value per mailbox,
+     * rewritten on every reply; a busy address such as info@ would otherwise grow it without
+     * bound within the cache period. When full, the oldest entries go: those senders may get
+     * a second persona reply before the cache period ends, while Zimbra's own reply stays
+     * silent through its own table. About 45 bytes per entry.
+     */
+    public static final int MAX_SENDERS = 5000;
 
     private static final class PersonaState {
         long rev;
@@ -104,7 +115,7 @@ public final class DedupState {
         return Optional.of(Instant.ofEpochMilli(sentAt));
     }
 
-    /** Records a reply and prunes expired entries of all personas. */
+    /** Records a reply, prunes expired entries of all personas and caps the size. */
     public void record(String identityId, long rev, String sender, Instant now, Duration cache) {
         PersonaState ps = personas.get(identityId);
         if (ps == null || ps.rev != rev) {
@@ -120,6 +131,44 @@ public final class DedupState {
                 it.remove();
             }
         }
+        int excess = size() - MAX_SENDERS;
+        if (excess > 0) {
+            dropOldest(excess);
+        }
+    }
+
+    /** Number of senders kept over all personas. */
+    public int size() {
+        int n = 0;
+        for (PersonaState p : personas.values()) {
+            n += p.sent.size();
+        }
+        return n;
+    }
+
+    private void dropOldest(int count) {
+        final class Ref {
+            final PersonaState persona;
+            final String sender;
+            final long sentAt;
+
+            Ref(PersonaState persona, String sender, long sentAt) {
+                this.persona = persona;
+                this.sender = sender;
+                this.sentAt = sentAt;
+            }
+        }
+        List<Ref> all = new ArrayList<>();
+        for (PersonaState p : personas.values()) {
+            for (Map.Entry<String, Long> e : p.sent.entrySet()) {
+                all.add(new Ref(p, e.getKey(), e.getValue()));
+            }
+        }
+        all.sort((x, y) -> Long.compare(x.sentAt, y.sentAt));
+        for (Ref r : all.subList(0, count)) {
+            r.persona.sent.remove(r.sender);
+        }
+        personas.values().removeIf(p -> p.sent.isEmpty());
     }
 
     private static boolean expired(long sentMillis, Instant now, Duration cache) {

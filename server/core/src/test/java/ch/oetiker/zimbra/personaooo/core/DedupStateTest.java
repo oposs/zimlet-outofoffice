@@ -109,4 +109,19 @@ class DedupStateTest {
         assertEquals(Optional.empty(), s.sentAt("a", 2, "z@y.org", NOW, CACHE));
         assertEquals(Optional.empty(), s.sentAt("b", 1, "z@y.org", NOW, CACHE));
     }
+
+    @Test
+    void sizeIsCappedByDroppingTheOldest() {
+        DedupState s = DedupState.parse(null);
+        int max = DedupState.MAX_SENDERS;
+        for (int i = 0; i <= max; i++) {
+            String persona = i % 2 == 0 ? "a" : "b";
+            s.record(persona, 1, "s" + i + "@y.org", NOW.plusSeconds(i), CACHE);
+        }
+        Instant later = NOW.plusSeconds(max + 1);
+        assertFalse(s.alreadySent("a", 1, "s0@y.org", later, CACHE));
+        assertTrue(s.alreadySent("b", 1, "s1@y.org", later, CACHE));
+        assertTrue(s.alreadySent("a", 1, "s" + max + "@y.org", later, CACHE));
+        assertEquals(max, s.size());
+    }
 }

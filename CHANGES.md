@@ -15,7 +15,14 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Changed
 
+- Removing the package with `PERSONAOOO_FORCE_REMOVE=1` no longer undeploys the zimlets, since other mailbox servers may still use them; it prints the `zmzimletctl undeploy` commands to run once the package is gone from every server.
+- The "already replied" memory of a mailbox now holds at most 5000 senders over all personas. On a very busy persona address, a sender can get a reply again once 5000 newer senders were answered.
+- docs/INSTALL.md, section Upgrade: a new check that Zimbra's normal Out of Office reply is still skipped for senders who got a persona reply. If a Zimbra upgrade breaks that, `mailbox.log` shows `personaooo could not suppress the built-in reply to=<addr>`.
+
 ### Fixed
+
+- Prepared for Zimbra 10.1.23 (Modern UI 5.0.0): the "Persona Out of Office" item in the Modern web client's gear menu would not open its dialog there. Earlier Zimbra 10.1 releases are not affected.
+- A normal package removal left `+ch_oetiker_personaooo` and `+ch-oetiker-personaooo` in `zimbraZimletAvailableZimlets` of COS and accounts, so a later install found the zimlets enabled again. The removal now deletes these values and prints `zimlets removed from zimbraZimletAvailableZimlets of N COS/accounts.`
 
 ## 0.1.1 - 2026-12-11
 

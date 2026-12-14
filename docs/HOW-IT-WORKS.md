@@ -133,7 +133,9 @@ quietly at the first "no":
 5. **Already replied?** Per persona the mailbox remembers whom it answered
    and when. The same sender gets the next reply only after the cache period,
    the account's `zimbraPrefOutOfOfficeCacheDuration` (default 7 days). When
-   the user changes the text, the memory is reset.
+   the user changes the text, the memory is reset. The memory holds at most
+   5000 senders over all personas of the mailbox; beyond that the oldest
+   entries are dropped, and such a sender can get a reply again.
 6. **Send the reply.** From is the persona with its display name. To is
    the envelope sender, as for Zimbra's own reply and as RFC 3834 asks; the
    `Reply-To` and `From` of the message are not used, so a forged header
@@ -200,7 +202,8 @@ Tested in a local Zimbra 10.1.21 Network Edition container.
 |---|---|---|
 | Recipient address | Postfix rewrites aliases and plus addresses to the primary address before delivery; the envelope recipient never shows the persona. The original address survives in the lowest local `Received … for` header and in `To`/`Cc`. | Personas are matched on headers, not on the envelope. |
 | Bcc only | A persona reached only by Bcc or a redirect has no account address in `To`/`Cc`. | No reply ("not direct"), as for Zimbra's own reply. |
-| Forged headers | A sender can forge a `Received` header. | The reply still goes only to the envelope sender and needs an account address in `To`/`Cc`: at most the reply they would get by mailing the persona directly, limited by dedup. |
+| Forged headers | A sender can forge a `Received` header. | The reply still goes only to the envelope sender and needs an account address among the header recipients: at most the reply they would get by mailing the persona directly, limited by dedup. |
+| Forged envelope sender | A sender can use someone else's address as envelope sender. | That address gets one persona reply, and the built-in reply then skips it for the cache period, also for mail to the primary address. Accepted; the built-in reply has the same exposure to forged senders. |
 | Activation | The extension registers the sieve command `personaooo`; the admin enables it with the line `personaooo;` in `zimbraAdminSieveScriptBefore`. | No LDAP schema, no database, no own SOAP API. |
 | Plus address as sender | Zimbra replaces a From address that is not allowed with the primary address. | Plus addresses must be listed in `zimbraAllowFromAddress`; Zimbra's anti-spoofing stays on. |
 | Missing JAR | If the admin line is set but the JAR is missing, mail is still delivered, but all of the user's own filter rules are skipped. | Remove the admin line before removing the JAR; the package refuses removal while the line is set anywhere. On several mailbox servers, load the JAR on all of them before setting the line. |
@@ -225,9 +228,12 @@ Details and copy-paste commands are in [INSTALL.md](INSTALL.md).
 5. Check `mailbox.log` for `Initialized extension personaooo`.
 
 Uninstall: remove the admin line first, restart mailboxd, check with a test
-message, then remove the package, which undeploys both zimlets. The package
+message, then remove the package, which undeploys both zimlets and removes
+them from `zimbraZimletAvailableZimlets` of every COS and account. The package
 refuses removal while the line is still set on a COS, domain or account, or
-while LDAP cannot be checked (override: `PERSONAOOO_FORCE_REMOVE=1`).
+while LDAP cannot be checked (override: `PERSONAOOO_FORCE_REMOVE=1`). With the
+override the zimlets stay deployed and the removal prints the undeploy
+commands, since other mailbox servers may still use them.
 
 ## Limits and status
 
