@@ -490,17 +490,17 @@ zimlet(function (context) {
     function Footer() {
         var version = typeof PERSONAOOO_VERSION === 'string' ? PERSONAOOO_VERSION : '';
         return h('p', { key: 'footer', class: 'PersonaOoo-footer' },
-            'personaooo' + (version ? ' ' + version : '') + ' \u00b7 ',
-            h('a', { href: 'https://www.oetiker.ch', target: '_blank', rel: 'noopener noreferrer' },
-                'Oetiker+Partner AG'));
+            'personaooo' + (version ? ' ' + version : '') + ' \u00b7 made by ',
+            h('a', { href: 'https://www.oetiker.ch', target: '_blank', rel: 'noopener noreferrer', title: 'Oetiker+Partner AG' },
+                'OP'));
     }
 
     /*
-     * "OP" monogram for the gear menu, drawn like the client's own menu icons
-     * (24px grid, 1.5px stroke, currentColor). ActionMenuItem puts an element
-     * passed as icon into its icon slot unchanged.
+     * Suitcase icon for the gear menu, drawn like the client's own menu icons
+     * (24px grid, 1.5px stroke, round caps, currentColor). ActionMenuItem puts
+     * an element passed as icon into its icon slot unchanged.
      */
-    function OpIcon() {
+    function SuitcaseIcon() {
         return h('svg', {
             xmlns: 'http://www.w3.org/2000/svg',
             viewBox: '0 0 24 24',
@@ -509,24 +509,18 @@ zimlet(function (context) {
             fill: 'none',
             stroke: 'currentColor',
             'stroke-width': 1.5,
+            'stroke-linecap': 'round',
+            'stroke-linejoin': 'round',
             'aria-hidden': 'true',
             'class': 'PersonaOoo-icon'
         },
-            h('rect', { x: 1.75, y: 4.75, width: 20.5, height: 14.5, rx: 3 }),
-            h('text', {
-                x: 12,
-                y: 16.2,
-                'text-anchor': 'middle',
-                'font-family': 'Arial, Helvetica, sans-serif',
-                'font-size': 11.5,
-                'font-weight': 'bold',
-                fill: 'currentColor',
-                stroke: 'none'
-            }, 'OP'));
+            h('rect', { x: 3, y: 8, width: 18, height: 12, rx: 2 }),
+            h('path', { d: 'M9 8V6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2' }),
+            h('path', { d: 'M8 8v12M16 8v12' }));
     }
 
     function GearMenuItem() {
-        return h(ActionMenuItem, { onClick: openDialog, icon: h(OpIcon) }, S.sectionTitle);
+        return h(ActionMenuItem, { onClick: openDialog, icon: h(SuitcaseIcon) }, S.sectionTitle);
     }
 
     return {

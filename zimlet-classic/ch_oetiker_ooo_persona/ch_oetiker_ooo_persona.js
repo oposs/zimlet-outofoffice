@@ -86,7 +86,7 @@ PersonaOooClassic.footerHtml = function (handler) {
     var version = (ctx && ctx.version) || '';
     return "<div class='PersonaOoo-footer'>personaooo" +
         (version ? ' ' + AjxStringUtil.htmlEncode(version) : '') +
-        " &middot; <a href='https://www.oetiker.ch' target='_blank' rel='noopener noreferrer'>Oetiker+Partner AG</a></div>";
+        " &middot; made by <a href='https://www.oetiker.ch' target='_blank' rel='noopener noreferrer' title='Oetiker+Partner AG'>OP</a></div>";
 };
 
 /* Defined on first use: ZmPreferencesPage is in the lazily loaded Preferences package. */
