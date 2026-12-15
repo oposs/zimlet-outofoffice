@@ -79,9 +79,17 @@ test('removeMissing', () => {
 
 test('identityAddresses lower-cases and de-duplicates', () => {
   assert.deepStrictEqual(
-    C.identityAddresses('Me@Example.COM', ['me@example.com', ' Other@x.org ', '', 'other@x.org']),
+    C.identityAddresses('Me@Example.COM', ['me@example.com', ' Other@x.org ', '', 'other@x.org'], true),
     ['me@example.com', 'other@x.org']);
-  assert.deepStrictEqual(C.identityAddresses('a@b.c', null), ['a@b.c']);
+  assert.deepStrictEqual(C.identityAddresses('a@b.c', null, true), ['a@b.c']);
+});
+
+test('identityAddresses ignores the when-sent-to list while that option is off', () => {
+  assert.deepStrictEqual(C.identityAddresses('a@b.c', ['d@b.c'], false), ['a@b.c']);
+  assert.deepStrictEqual(C.identityAddresses('a@b.c', ['d@b.c'], 'FALSE'), ['a@b.c']);
+  assert.deepStrictEqual(C.identityAddresses('a@b.c', ['d@b.c']), ['a@b.c']);
+  assert.deepStrictEqual(C.identityAddresses('a@b.c', ['d@b.c'], 'TRUE'), ['a@b.c', 'd@b.c']);
+  assert.deepStrictEqual(C.identityAddresses('a@b.c', ['d@b.c'], ['TRUE']), ['a@b.c', 'd@b.c']);
 });
 
 test('validate', () => {
@@ -207,14 +215,19 @@ test('infoConfig and infoIdentities read a GetInfoResponse', () => {
     identities: { identity: [
       { id: 'def', name: 'DEFAULT', _attrs: { zimbraPrefFromAddress: 'u@x.y' } },
       { id: 'a', name: 'Sales', _attrs: { zimbraPrefFromAddress: 'Sales@x.y',
+        zimbraPrefWhenSentToEnabled: 'TRUE',
         zimbraPrefWhenSentToAddresses: ['s2@x.y', 'sales@x.y'] } },
-      { id: 'b', name: 'Info', _attrs: { zimbraPrefFromAddress: ['i@x.y'], zimbraPrefWhenSentToAddresses: 'i2@x.y' } }
+      { id: 'b', name: 'Info', _attrs: { zimbraPrefFromAddress: ['i@x.y'], zimbraPrefWhenSentToEnabled: 'TRUE',
+        zimbraPrefWhenSentToAddresses: 'i2@x.y' } },
+      { id: 'c', name: 'Club', _attrs: { zimbraPrefFromAddress: 'c@x.y', zimbraPrefWhenSentToEnabled: 'FALSE',
+        zimbraPrefWhenSentToAddresses: 'i2@x.y' } }
     ] }
   };
   assert.deepStrictEqual(C.infoConfig(info), { a: { rev: 2 } });
   assert.deepStrictEqual(C.infoIdentities(info), [
     { id: 'a', addresses: ['sales@x.y', 's2@x.y'] },
-    { id: 'b', addresses: ['i@x.y', 'i2@x.y'] }
+    { id: 'b', addresses: ['i@x.y', 'i2@x.y'] },
+    { id: 'c', addresses: ['c@x.y'] }
   ]);
   assert.deepStrictEqual(C.infoConfig({}), {});
   assert.deepStrictEqual(C.infoIdentities({ identities: { identity: { id: 'c', name: 'C', _attrs: {} } } }),

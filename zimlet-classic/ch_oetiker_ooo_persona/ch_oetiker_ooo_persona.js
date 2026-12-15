@@ -72,7 +72,7 @@ PersonaOooClassic.personas = function () {
 
 PersonaOooClassic.addresses = function (identity) {
     return PersonaOooConfig.identityAddresses(identity.sendFromAddress,
-        identity.whenSentToAddresses || []);
+        identity.whenSentToAddresses || [], !!identity.useWhenSentTo);
 };
 
 PersonaOooClassic.vacationOn = function () {
