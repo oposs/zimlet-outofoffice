@@ -98,8 +98,16 @@ var PersonaOooConfig = (function () {
         return out;
     }
 
-    function identityAddresses(fromAddress, whenSentToList) {
-        var all = [fromAddress].concat(whenSentToList || []);
+    /*
+     * An identity's addresses: its From address, plus its "when sent to"
+     * addresses only while that option is on (zimbraPrefWhenSentToEnabled;
+     * true or "TRUE"). Zimbra ignores the list while the option is off, and
+     * counting it would give two personas the same address.
+     */
+    function identityAddresses(fromAddress, whenSentToList, whenSentToEnabled) {
+        var on = whenSentToEnabled === true ||
+            String(firstOf(whenSentToEnabled)).toUpperCase() === 'TRUE';
+        var all = [fromAddress].concat(on ? (whenSentToList || []) : []);
         var seen = {};
         var out = [];
         var i;
@@ -305,7 +313,7 @@ var PersonaOooConfig = (function () {
             out.push({
                 id: idents[i].id,
                 addresses: identityAddresses(firstOf(a.zimbraPrefFromAddress),
-                    asList(a.zimbraPrefWhenSentToAddresses))
+                    asList(a.zimbraPrefWhenSentToAddresses), a.zimbraPrefWhenSentToEnabled)
             });
         }
         return out;

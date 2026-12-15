@@ -17,6 +17,8 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Fixed
 
+- The out-of-office settings listed a persona's "When sent to" addresses (Preferences, Accounts, persona) even while that option was off. An address that belongs to another persona then showed up under both, and mail to it could get the wrong persona's reply. For a persona saved with such an address, change and save its settings once to update the stored addresses.
+
 ## 0.9.0 - 2026-12-15
 
 ### Changed

@@ -182,7 +182,8 @@ zimlet(function (context) {
                 name: attr(id, 'zimbraPrefIdentityName') || id.name || '',
                 from: attr(id, 'zimbraPrefFromAddress') || '',
                 addresses: C.identityAddresses(attr(id, 'zimbraPrefFromAddress'),
-                    asList(id._attrs && id._attrs.zimbraPrefWhenSentToAddresses))
+                    asList(id._attrs && id._attrs.zimbraPrefWhenSentToAddresses),
+                    attr(id, 'zimbraPrefWhenSentToEnabled'))
             });
         }
         out.sort(function (a, b) {

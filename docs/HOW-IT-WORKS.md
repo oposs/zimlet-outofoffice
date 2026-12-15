@@ -189,7 +189,8 @@ The default identity is never a persona and is not listed.
 
 Storage: one JSON value in the zimlet user property
 `ch_oetiker_ooo_persona` / `config`, one entry per identity id. An entry
-holds the persona's addresses, enabled, text, from, until and a version
+holds the persona's addresses (its From address, plus its "When sent to"
+addresses while that option is on), enabled, text, from, until and a version
 number `rev`. `rev` increases on every change to the reply; the extension
 then forgets whom it already answered. Usable size is about 51 KB per
 account.
