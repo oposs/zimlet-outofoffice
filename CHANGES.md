@@ -15,6 +15,12 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Changed
 
+### Fixed
+
+## 0.9.0 - 2026-12-15
+
+### Changed
+
 - The footer of the persona settings in both web clients now reads `personaooo <version> · made by OP`, with OP linking to oetiker.ch.
 - The "Persona Out of Office" entry in the Modern web client's gear menu shows a suitcase icon instead of the OP monogram.
 
