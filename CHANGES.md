@@ -15,6 +15,9 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Changed
 
+- The footer of the persona settings in both web clients now reads `personaooo <version> · made by OP`, with OP linking to oetiker.ch.
+- The "Persona Out of Office" entry in the Modern web client's gear menu shows a suitcase icon instead of the OP monogram.
+
 ### Fixed
 
 - Upgrading the package no longer enables the zimlets in COS default. `zmzimletctl deploy` enables a zimlet there whenever its version changes, not only on the first deploy; the upgrade now puts COS default back as it was. Earlier upgrades left them enabled there: if they should not be, take them out with `zmprov mc default -zimbraZimletAvailableZimlets +ch_oetiker_ooo_persona -zimbraZimletAvailableZimlets +oetikerch-zimlet-ooo-persona`.
