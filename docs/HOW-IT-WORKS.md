@@ -125,7 +125,8 @@ quietly at the first "no":
    `owner-…` or `…-request`, the user's own addresses, and spam. No reply
    either when none of the account's addresses is among the first 10
    recipients in the headers (persona reached only by Bcc or a redirect);
-   addresses in `zimbraPrefOutOfOfficeDirectAddress` also count. These are
+   addresses in `zimbraPrefOutOfOfficeDirectAddress` also count; the address
+   of a distribution list that forwards to the account does not. These are
    the rules of Zimbra's own out-of-office
    (`Notification.outOfOfficeIfNecessary` in 10.1.21), plus the list
    headers, spam verdict and `X-Zimbra-Forwarded` checks. All sender rules

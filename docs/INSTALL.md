@@ -161,20 +161,41 @@ hook remove domain example.com
 hook remove account user@example.com
 ```
 
+Set the hook on the same COS (or domain, or account) for which the zimlets
+are enabled. Without it, users can save personas in the web client, but no
+persona reply is sent. Users of that COS without a saved persona are not
+affected: the extension finds no configuration and does nothing.
+
 Check the result with `zmprov gc default zimbraAdminSieveScriptBefore`,
 `zmprov gd -e example.com zimbraAdminSieveScriptBefore` or
 `zmprov ga -e user@example.com zimbraAdminSieveScriptBefore` (own values
 only; without `-e`, `ga` also shows the value of the COS).
 
-## Plus-address personas
+## Persona addresses
 
-A persona whose address is a plus address (`user+x@domain`) needs that address
-in `zimbraAllowFromAddress` of the account or COS. Otherwise Zimbra rewrites
-the From of the reply to the primary address. Aliases need nothing.
+A persona answers mail to the From address of its identity (and to its "When
+sent to" addresses while that option is on). As with Zimbra's own
+out-of-office, a reply is sent only when one of the first 10 recipients in the
+headers is an address of the account (primary or alias) or is listed in
+`zimbraPrefOutOfOfficeDirectAddress`.
 
-```sh
-zmprov ma user@example.com +zimbraAllowFromAddress user+x@example.com
-```
+- Alias of the account: works without further settings.
+- Distribution list that forwards to the account: its address is not an
+  address of the account, so no reply is sent. Make the address an alias of
+  the account, or add it to the account's direct addresses (this also lets the
+  built-in out-of-office answer mail to it):
+
+  ```sh
+  zmprov ma user@example.com +zimbraPrefOutOfOfficeDirectAddress list@example.com
+  ```
+
+- Plus address (`user+x@domain`): needs that address in
+  `zimbraAllowFromAddress` of the account or COS. Otherwise Zimbra rewrites
+  the From of the reply to the primary address.
+
+  ```sh
+  zmprov ma user@example.com +zimbraAllowFromAddress user+x@example.com
+  ```
 
 ## Verify
 
@@ -195,6 +216,20 @@ Send a message to a persona address. Each reply is logged as:
 ```
 personaooo sent persona=<id> to=<addr>
 ```
+
+A message that gets no reply leaves no line at the default log level. To see
+the reason, turn on debug logging of the filter for one account, send a test
+message, and turn it off again:
+
+```sh
+zmprov aal user@example.com zimbra.filter debug
+grep 'personaooo skip' /opt/zimbra/log/mailbox.log | tail -3
+zmprov ral user@example.com zimbra.filter
+```
+
+Typical reasons: `not direct` (see Persona addresses), `no persona matched`
+(the address is not one of an enabled persona, or its time window is
+closed), `already sent` (the sender got a reply within the cache period).
 
 ## Upgrade
 

@@ -15,6 +15,8 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Changed
 
+- `docs/INSTALL.md` says to set the admin hook on the same COS as the zimlets, which persona addresses get replies (aliases yes, distribution lists only when listed in `zimbraPrefOutOfOfficeDirectAddress`), and how to see why a message got no reply.
+
 ### Fixed
 
 ## 0.9.2 - 2026-12-17
