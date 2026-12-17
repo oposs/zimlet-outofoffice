@@ -498,8 +498,11 @@ zimlet(function (context) {
 
     /*
      * Suitcase icon for the gear menu, drawn like the client's own menu icons
-     * (24px grid, 1.5px stroke, round caps, currentColor). ActionMenuItem puts
-     * an element passed as icon into its icon slot unchanged.
+     * (24px grid, 1.5px stroke, round caps, currentColor). Passed to
+     * ActionMenuItem as a component, not as an element: Modern UI 5.0.0
+     * (Zimbra 10.1.23) renders the icon with createElement(icon), and an
+     * element there fails with "createElementNS ... '[object Object]'", which
+     * dropped the whole gear menu entry.
      */
     function SuitcaseIcon() {
         return h('svg', {
@@ -521,7 +524,7 @@ zimlet(function (context) {
     }
 
     function GearMenuItem() {
-        return h(ActionMenuItem, { onClick: openDialog, icon: h(SuitcaseIcon) }, S.sectionTitle);
+        return h(ActionMenuItem, { onClick: openDialog, icon: SuitcaseIcon }, S.sectionTitle);
     }
 
     return {

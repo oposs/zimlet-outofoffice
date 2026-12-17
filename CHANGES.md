@@ -17,6 +17,8 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Fixed
 
+- With Zimbra 10.1.23 (Modern UI 5.0.0) the "Persona Out of Office" entry was missing from the gear menu of the Modern web client. It is back, with its suitcase icon.
+
 ## 0.9.1 - 2026-12-15
 
 ### Fixed

@@ -222,6 +222,10 @@ The Modern zimlet is not built with `zimlet-cli`:
   removed npm libraries (recompose, wiretie, preact-i18n), none of which
   the zimlet uses. It uses only what the client hands over in
   `context.shims`: Preact, its hooks and `@zimbra-client/components`.
+- Tested on Zimbra 10.1.23 with Modern UI 5.0.0: the plain zimlet loads
+  and runs. One difference to 4.x: `ActionMenuItem` renders its `icon` with
+  `createElement`, so the icon is passed as a component; an element there
+  dropped the gear menu entry in 0.9.1.
 
 ## Packaging and upgrades
 
