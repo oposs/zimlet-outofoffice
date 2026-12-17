@@ -239,6 +239,23 @@ Expected: `personaooo sent` and `outofoffice not sent (already sent)`. A
 replies: the Zimbra upgrade changed the table or class the extension writes
 to (`DbOutOfOffice`).
 
+### Zimbra 10.1.23 and later (Modern UI 5.0.0)
+
+The Modern zimlet needs personaooo 0.9.2 or later; with older versions the
+gear menu entry is missing.
+
+The Modern client starts the zimlets of an account together: when one of them
+fails to load, none of them starts, Zimbra's own included. If the entry is
+still missing, look in the browser console for:
+
+```
+[ZimletSDK "serverConsolidatedZimlets"]: Failed to construct handlerObject: Error: [ZimletCli]: Export recompose.compose was not found ...
+```
+
+Old zimlets built for Modern UI 4 fail this way. Disable or undeploy them
+(`zmzimletctl disable <name>`); `zmzimletctl listZimlets` lists the deployed
+ones.
+
 ### From 0.1.x
 
 0.8.0 renamed the zimlets (`ch_oetiker_personaooo` to `ch_oetiker_ooo_persona`,
