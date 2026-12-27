@@ -47,7 +47,7 @@ done
 
 JARS="$SCRATCH/x/opt/zimbra/lib/jars"
 for pat in zimbrastore.jar zimbracommon.jar zimbrasoap.jar zimbraclient.jar \
-           'apache-jsieve-core*.jar' 'mail-*.jar' 'json*.jar' 'guava*.jar' \
+           'apache-jsieve-core*.jar' 'mail-*.jar' 'guava*.jar' \
            'activation*.jar' 'log4j-*.jar'; do
     # shellcheck disable=SC2086
     found=$(cd "$JARS" && ls $pat 2>/dev/null | grep -v '^jersey' || true)

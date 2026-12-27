@@ -93,4 +93,18 @@ class PersonaConfigTest {
         Map<String, PersonaEntry> m = PersonaConfig.parse(json);
         assertEquals(List.of("c"), List.copyOf(m.keySet()));
     }
+
+    // The org.json 20090211 that Zimbra 10.1 ships ends in an OutOfMemoryError here.
+    @Test
+    void objectsAsKeysAreRejected() {
+        int depth = 40;
+        String json = "{".repeat(depth) + "\"\\\\\":0" + "}:0".repeat(depth - 1) + "}";
+        assertTrue(PersonaConfig.parse(json).isEmpty());
+    }
+
+    // The org.json 20090211 that Zimbra 10.1 ships ends in a StackOverflowError here.
+    @Test
+    void deepNestingIsRejected() {
+        assertTrue(PersonaConfig.parse("{\"a\":".repeat(100_000)).isEmpty());
+    }
 }
