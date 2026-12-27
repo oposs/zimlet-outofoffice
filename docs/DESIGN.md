@@ -260,8 +260,12 @@ The Modern zimlet is not built with `zimlet-cli`:
 - The package restarts no service and sets no admin hook. A mailboxd restart
   interrupts every user, and the hook decides who gets persona replies; both
   are the admin's decisions. The install output names the restart command.
-- The JAR contains only personaooo's classes. Everything else (javax.mail,
-  org.json, apache-jsieve) comes from Zimbra at runtime.
+- The JAR contains personaooo's classes and org.json, moved to the package
+  `ch.oetiker.zimbra.personaooo.shaded.json`. Zimbra 10.1 ships org.json
+  20090211, which is open to CVE-2022-45688 and CVE-2023-5072, and the persona
+  config it would parse is written by the user. A new org.json release reaches
+  the servers only with a new personaooo release. Everything else
+  (javax.mail, apache-jsieve) comes from Zimbra at runtime.
 
 ## Upgrade risk
 

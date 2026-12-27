@@ -62,13 +62,14 @@ Zimbra 10.1 (developed and tested on 10.1.21 Network Edition).
 | Zimbra 10.1 mailbox server, its Java 17 JVM | Zimbra | runs the extension inside mailboxd |
 | `zimbrastore`, `zimbracommon`, `zimbrasoap`, `zimbraclient` jars | Zimbra (`zimbra-common-core-jar`) | extension API, mailbox, accounts, MailSender |
 | apache-jsieve 0.5 | Zimbra (`zimbra-common-core-libs`) | sieve command registration |
-| javax.mail 1.4.7, org.json 20090211 | Zimbra (`zimbra-common-core-libs`) | MIME messages, JSON parsing |
+| javax.mail 1.4.7 | Zimbra (`zimbra-common-core-libs`) | MIME messages |
 | Postfix + amavis mail path | Zimbra MTA | delivery; the original recipient is read from headers it writes |
 | Classic and Modern web clients | Zimbra | host the two zimlets |
 
 The extension JAR (`personaooo.jar`, built with the Maven shade plugin)
-contains only this project's own classes (`core` + `extension`); all
-libraries above are `provided`/`system` scope and taken from Zimbra at
+contains this project's own classes (`core` + `extension`) and org.json
+20261213 for JSON parsing, moved to the package
+`ch.oetiker.zimbra.personaooo.shaded.json`; all libraries above are `provided`/`system` scope and taken from Zimbra at
 runtime. Its manifest names `Zimbra-Extension-Class:
 ch.oetiker.zimbra.personaooo.PersonaOooExtension`.
 

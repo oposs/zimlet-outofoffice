@@ -14,11 +14,13 @@
   <name>Persona out-of-office core</name>
 
   <dependencies>
+    <!-- Shipped inside personaooo.jar under a package of its own (see the shade plugin in
+         ../extension/pom.xml). The json.jar of Zimbra 10.1 is org.json 20090211, which is
+         open to CVE-2022-45688 and CVE-2023-5072. -->
     <dependency>
       <groupId>org.json</groupId>
       <artifactId>json</artifactId>
-      <version>20090211</version>
-      <scope>provided</scope>
+      <version>20261213</version>
     </dependency>
     <dependency>
       <groupId>javax.mail</groupId>

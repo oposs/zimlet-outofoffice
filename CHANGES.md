@@ -17,6 +17,8 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Fixed
 
+- Security: a malformed persona configuration could exhaust the memory of the mailbox server. The package now brings its own current JSON library (org.json 20261213) instead of using the old one that Zimbra ships (CVE-2022-45688, CVE-2023-5072). Restart mailboxd after the upgrade to load it.
+
 ## 0.9.2 - 2026-12-17
 
 ### Fixed

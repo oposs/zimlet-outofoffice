@@ -23,7 +23,6 @@
     <zimbra.version>10.1.21</zimbra.version>
     <zimbra.jar.jsieve>apache-jsieve-core-0.5.jar</zimbra.jar.jsieve>
     <zimbra.jar.mail>mail-1.4.7.jar</zimbra.jar.mail>
-    <zimbra.jar.json>json.jar</zimbra.jar.json>
     <zimbra.jar.guava>guava-28.1-jre.jar</zimbra.jar.guava>
     <zimbra.jar.log4j-api>log4j-api-2.17.1.jar</zimbra.jar.log4j-api>
     <zimbra.jar.log4j-core>log4j-core-2.17.1.jar</zimbra.jar.log4j-core>
